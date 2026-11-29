@@ -22,7 +22,7 @@ assets/
     cards.css              kartu dasar (.card-lift)
     services.css           section Layanan
     featured.css           tiga layanan unggulan (showcase visual)
-    portfolio.css          filter, kartu project, modal detail
+    portfolio.css          filter, kartu project, pratinjau iframe live, modal detail
     workflow.css           Alur Kerja + Keunggulan
     pricing.css            kartu paket + kotak catatan
     faq.css                accordion FAQ
@@ -33,7 +33,7 @@ assets/
   js/
     config.js              PUSAT PENGATURAN (brand, kontak, tema, pesan)
     utils.js               helper: $, $$, escapeHtml()/escapeAttr(), waLink(), serviceMessage(), telLink()
-    data.js                PUSAT ISI: 5 layanan, 3 unggulan, 12 portfolio, 10 FAQ
+    data.js                PUSAT ISI: 5 layanan, 3 unggulan, 12 portfolio (embed live), 10 FAQ
     theme.js               pengalih terang/gelap
     site.js                menaruh nilai config ke dalam halaman
     services.js            merender layanan & layanan unggulan dari data.js
@@ -47,7 +47,7 @@ assets/
     og-image.png           pratinjau saat link dibagikan (1200x630)
     paper-texture.svg      tekstur kertas untuk background terang
     paper-texture-dark.svg tekstur kertas untuk background navy
-    portfolio/*.svg        8 thumbnail demo (ukuran 800x500)
+    portfolio/*.svg        8 thumbnail demo (ukuran 800x500); website live tidak memakai gambar
 ```
 
 Semua teks dari `data.js` dan atribut data-attr di-escape lewat
@@ -75,18 +75,22 @@ portfolio) langsung membuka `wa.me` ke nomor di `config.js`. Tidak ada form.
 
 ### Website live di portfolio
 
-Empat entri pertama di `JF.data.portfolio` memakai `live: true` dan `url`:
+Empat entri pertama di `JF.data.portfolio` memakai `live: true`, `url`, dan
+`embed`. Pratinjau kartu dan modal memuat situs asli lewat iframe (bukan
+screenshot/desain ulang):
 
-| Project | URL |
-| --- | --- |
-| BDA Camp — rental tenda camping Padang | https://bda-camp.vercel.app/ |
-| Telkom Akses Internship — absensi magang | https://inttern-telkom.vercel.app/ |
-| Elegant Barbershop Solok | https://elegant-barber.vercel.app/ |
-| BluDecor — dekorasi & wedding planner Padang | https://blu-decor.vercel.app/ |
+| Project | URL | `embed` |
+| --- | --- | --- |
+| BDA Camp — rental tenda camping Padang | https://bda-camp.vercel.app/ | `true` |
+| Telkom Akses Internship — absensi magang | https://inttern-telkom.vercel.app/ | `true` |
+| Elegant Barbershop Solok | https://elegant-barber.vercel.app/ | `false` |
+| BluDecor — dekorasi & wedding planner Padang | https://blu-decor.vercel.app/ | `false` |
 
-Entri live muncul di filter **Website Live**, mendapat badge hijau, tautan
-**Buka Website Live** di kartu dan di modal, serta thumbnail SVG di
-`assets/img/portfolio/`. Delapan entri berikutnya tetap berupa demo ilustrasi.
+`embed: true` = situs mengizinkan iframe, jadi tampil langsung di kartu/modal.
+`embed: false` = situs mengirim `X-Frame-Options` / `frame-ancestors` yang
+memblokir iframe, jadi kartu menampilkan domain + tombol **Buka Website Live**.
+Semua entri live tetap punya badge hijau dan tautan **Buka Website Live**.
+Delapan entri berikutnya tetap berupa demo ilustrasi bermuatan SVG.
 Ubah judul/deskripsi/URL cukup di `data.js`.
 
 ### Tombol “Lihat Portfolio” di Beranda
@@ -107,7 +111,8 @@ Kartu preview memakai tautan langsung:
 | Nomor WhatsApp, Instagram, nama brand, tahun | `assets/js/config.js` |
 | Warna brand / warna tema gelap | `assets/css/tokens.css` |
 | Daftar layanan, portfolio & FAQ | `assets/js/data.js` |
-| Thumbnail portfolio | `assets/img/portfolio/` + field `image`/`alt` di `data.js` |
+| Thumbnail demo portfolio | `assets/img/portfolio/` + field `image`/`alt` di `data.js` |
+| Situs live / izin iframe | field `url`, `live`, dan `embed` di `data.js` |
 | Tekstur & warna background | `assets/img/paper-texture*.svg` + file CSS terkait |
 | Teks Beranda | `index.html` |
 | Teks halaman Layanan | `layanan.html` |
@@ -143,13 +148,14 @@ nomor: kode negara tanpa `+` dan tanpa spasi.
 - Domain yang dipakai di canonical, og:url, JSON-LD, dan sitemap adalah
   `https://jokifauget.id`. **Ubah semua kemunculan domain itu** jika deploy
   memakai domain lain.
-- portfolio.js memberi `alt` deskriptif pada thumbnail dan `aria-label` pada
-  tautan website live.
+- portfolio.js memberi `alt` deskriptif pada thumbnail demo, `title` pada iframe
+  live, dan `aria-label` pada tautan website live.
 
 ### Gambar & tekstur
 
-- Thumbnail portfolio memakai SVG flat 800x500. Tambah item baru cukup
+- Thumbnail portfolio demo memakai SVG flat 800x500. Tambah item demo cukup
   duplikasi objek di `JF.data.portfolio` dan isi `image` serta `alt`.
+- Item live tidak punya `image`: pratinjamuanya adalah iframe ke `url` asli.
 - Tekstur kertas berupa halftone + serat halus, tile 240x240 px, opasitas
   `0.022–0.055` (sudah ada di dalam SVG). Dipasang lewat token
   `--paper-texture` di `tokens.css`, lalu dipakai `base.css` dan komponen

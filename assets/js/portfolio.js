@@ -68,6 +68,44 @@ window.JF = window.JF || {};
     );
   }
 
+  function livePreview(item, modal) {
+    var url = esc(item.url || "");
+    var host = esc((item.url || "").replace(/^https?:\/\//, "").replace(/\/$/, ""));
+    var title = esc(item.title);
+
+    if (item.embed === false) {
+      return (
+        '<div class="pf-live-blocked' + (modal ? " is-modal" : "") + '">' +
+        '<span class="pf-live-host">' + host + "</span>" +
+        '<span class="pf-live-note">Situs ini memblokir pratinjau tertanam</span>' +
+        '<a class="pf-live-open" href="' + url + '" target="_blank" rel="noopener"' +
+        ' aria-label="Buka website ' + title + ' di tab baru">Buka Website Live ' + ARROW + "</a>" +
+        "</div>"
+      );
+    }
+
+    return (
+      '<div class="pf-live-wrap' + (modal ? " is-modal" : "") + '">' +
+      '<iframe class="pf-live-frame" src="' + url + '" title="Tampilan langsung ' + title +
+      '" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>' +
+      (modal
+        ? ""
+        : '<a class="pf-live-hit" href="' + url + '" target="_blank" rel="noopener"' +
+          ' aria-label="Buka website ' + title + ' di tab baru"></a>') +
+      "</div>"
+    );
+  }
+
+  function fitLiveFrames() {
+    $$(".pf-live-frame").forEach(function (frame) {
+      var box = frame.parentNode;
+      var w = box.clientWidth;
+      var h = box.clientHeight;
+      if (!w || !h) return;
+      frame.style.setProperty("--pf-scale", Math.min(w / 1280, h / 800));
+    });
+  }
+
   function card(item, index, preview) {
     var action = preview
       ? (item.live
@@ -78,12 +116,21 @@ window.JF = window.JF || {};
         ' data-cat="' + esc(item.categoryLabel) + '"' +
         ' data-desc="' + esc(item.desc) + '"' +
         ' data-image="' + esc(item.image || "") + '"' +
-        ' data-alt="' + esc(item.alt) + '"' +
+        ' data-alt="' + esc(item.alt || "") + '"' +
         ' data-points="' + esc(item.points.join("|")) + '"' +
-        ' data-url="' + esc(item.url || "") + '">Lihat Detail</button>' +
+        ' data-url="' + esc(item.url || "") + '"' +
+        ' data-live="' + (item.live ? "true" : "false") + '"' +
+        ' data-embed="' + (item.embed ? "true" : "false") + '">Lihat Detail</button>' +
         (item.live
           ? '<a class="pf-live-link" href="' + esc(item.url || "") + '" target="_blank" rel="noopener">Buka Website Live ' + ARROW + "</a>"
           : "");
+
+    var visual = item.live
+      ? livePreview(item, false)
+      : (item.image
+        ? '<img class="pf-img" src="' + esc(item.image) + '" alt="' + esc(item.alt) +
+          '" width="800" height="500" loading="lazy" decoding="async" />'
+        : previewMock(item.mock));
 
     return (
       '<div class="col-12 col-sm-6 col-lg-4 reveal' +
@@ -91,13 +138,10 @@ window.JF = window.JF || {};
       '" data-category="' + esc(item.category) + '" data-live="' +
       (item.live ? "true" : "false") + '">' +
       '<article class="portfolio-card card-lift">' +
-      '<div class="pf-preview ' + esc(item.mock) + '">' +
+      '<div class="pf-preview ' + esc(item.mock || "") + '">' +
       '<span class="pf-badge' + (item.live ? " is-live" : "") + '">' +
       (item.live ? "Website Live" : "Demo Project") + "</span>" +
-      (item.image
-        ? '<img class="pf-img" src="' + esc(item.image) + '" alt="' + esc(item.alt) +
-          '" width="800" height="500" loading="lazy" decoding="async" />'
-        : previewMock(item.mock)) +
+      visual +
       "</div>" +
       '<div class="pf-body">' +
       '<p class="pf-tag">' + esc(item.categoryLabel) + "</p>" +
@@ -137,6 +181,8 @@ window.JF = window.JF || {};
         .map(function (item, index) { return card(item, index, true); })
         .join("");
     }
+
+    requestAnimationFrame(fitLiveFrames);
   }
 
   /* ---------- Filter ---------- */
@@ -197,10 +243,12 @@ window.JF = window.JF || {};
     var title = document.getElementById("pfModalTitle");
     var cat = document.getElementById("pfModalCat");
     var desc = document.getElementById("pfModalDesc");
-    var image = document.getElementById("pfModalImg");
+    var preview = document.getElementById("pfModalPreview");
     var list = document.getElementById("pfModalPoints");
     var liveLink = document.getElementById("pfModalLive");
     if (!title || !cat || !desc || !list) return;
+
+    modalEl.addEventListener("shown.bs.modal", fitLiveFrames);
 
     document.addEventListener("click", function (event) {
       var button = event.target.closest(".btn-detail");
@@ -221,16 +269,30 @@ window.JF = window.JF || {};
         }
       }
 
-      var source = button.getAttribute("data-image") || "";
-      if (image) {
-        if (source) {
-          image.src = source;
-          image.alt = button.getAttribute("data-alt") || "";
-          image.hidden = false;
+      if (preview) {
+        preview.textContent = "";
+        if (button.getAttribute("data-live") === "true") {
+          preview.innerHTML = livePreview(
+            {
+              url: button.getAttribute("data-url") || "",
+              title: button.getAttribute("data-title") || "",
+              embed: button.getAttribute("data-embed") === "true"
+            },
+            true
+          );
+          requestAnimationFrame(fitLiveFrames);
         } else {
-          image.hidden = true;
-          image.removeAttribute("src");
-          image.alt = "";
+          var source = button.getAttribute("data-image") || "";
+          if (source) {
+            var image = document.createElement("img");
+            image.className = "pf-modal-img";
+            image.src = source;
+            image.alt = button.getAttribute("data-alt") || "";
+            image.width = 800;
+            image.height = 500;
+            image.loading = "lazy";
+            preview.appendChild(image);
+          }
         }
       }
 
@@ -254,6 +316,12 @@ window.JF = window.JF || {};
       render();
       initFilter();
       initModal();
+
+      var timer;
+      window.addEventListener("resize", function () {
+        clearTimeout(timer);
+        timer = setTimeout(fitLiveFrames, 120);
+      });
     }
   };
 })(window.JF);

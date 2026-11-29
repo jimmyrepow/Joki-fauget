@@ -148,6 +148,8 @@ window.JF = window.JF || {};
   /* --------------------------------------------------------
      PORTFOLIO
      4 website live (live: true, punya url) + 8 contoh demo.
+    embed: true = situs boleh tampil langsung di iframe; embed: false =
+    situs memblokir iframe, jadi memakai tombol buka website live.
      -------------------------------------------------------- */
   var categories = [
     { key: "all", label: "Semua" },
@@ -165,9 +167,7 @@ window.JF = window.JF || {};
       category: "web",
       categoryLabel: "Website Live",
       live: true,
-      mock: "web",
-      image: "assets/img/portfolio/bda-camp.svg",
-      alt: "Pratinjau website BDA Camp rental tenda camping Padang dengan katalog alat outdoor dan kalkulator sewa",
+      embed: true,
       desc: "Website rental tenda dan alat camping di Padang: katalog peralatan, paket tour guide gunung dan pulau, kalkulator sewa otomatis, serta pemesanan lewat WhatsApp yang buka 24 jam.",
       points: ["Katalog sewa tenda, matras, sleeping bag, dan carrier", "Kalkulator sewa otomatis", "Paket tour guide gunung dan pulau Sumbar", "Optimasi SEO lokal Padang"],
       url: "https://bda-camp.vercel.app/"
@@ -177,9 +177,7 @@ window.JF = window.JF || {};
       category: "web",
       categoryLabel: "Website Live",
       live: true,
-      mock: "dash",
-      image: "assets/img/portfolio/telkom-akses-internship.svg",
-      alt: "Pratinjau dashboard absensi magang Telkom Akses dengan rekap kehadiran dan ekspor Excel",
+      embed: true,
       desc: "Aplikasi absensi magang TELKOM AKSES INTERNSHIP berbasis web: pencatatan kehadiran, kelola data peserta, ekspor laporan Excel, dan notifikasi yang rapi.",
       points: ["Dashboard absensi dan rekap kehadiran", "Integrasi database Supabase", "Ekspor laporan ke Excel", "Tampilan responsif dengan Bootstrap"],
       url: "https://inttern-telkom.vercel.app/"
@@ -189,9 +187,7 @@ window.JF = window.JF || {};
       category: "web",
       categoryLabel: "Website Live",
       live: true,
-      mock: "web",
-      image: "assets/img/portfolio/elegant-barber.svg",
-      alt: "Pratinjau website Elegant Barbershop Solok bertema hitam emas dengan daftar layanan pangkas",
+      embed: false,
       desc: "Website barbershop pria di Solok dengan semboyan Masuak Cayah Kalua Cogah: profil layanan pangkas premium, Korean perming, bleaching, hair coloring, harga, lokasi, dan reservasi via WhatsApp.",
       points: ["Tampilan premium hitam dan emas", "Katalog layanan mulai Rp 20.000", "Lokasi Jl. Perwira, Kota Solok", "Schema BarberShop dan SEO lokal"],
       url: "https://elegant-barber.vercel.app/"
@@ -201,9 +197,7 @@ window.JF = window.JF || {};
       category: "web",
       categoryLabel: "Website Live",
       live: true,
-      mock: "web",
-      image: "assets/img/portfolio/blu-decor.svg",
-      alt: "Pratinjau website BluDecor dekorasi pernikahan Padang bertema navy dan emas",
+      embed: false,
       desc: "Website dekorasi event premium di Padang untuk pernikahan, lamaran, aqiqah, dan party planner. Mengusung estetika navy–emas, katalog layanan, galeri, dan kontak WhatsApp.",
       points: ["Arsitek event dan wedding planner", "Paket dekorasi pernikahan, lamaran, dan aqiqah", "Tema navy–emas yang elegan", "Schema LocalBusiness dan SEO lokal Padang"],
       url: "https://blu-decor.vercel.app/"

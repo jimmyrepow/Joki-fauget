@@ -74,6 +74,87 @@
 .pf-preview.poster { background: var(--grad-pf-data); }
 .pf-preview.video { background: var(--grad-pf-web); }
 
+/* ---------- Pratinjau website live langsung dari situs asli ---------- */
+.pf-preview .pf-badge { z-index: 3; }
+
+.pf-live-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.pf-live-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 800px;
+  border: 0;
+  transform-origin: top left;
+  transform: scale(var(--pf-scale, 0.28));
+  pointer-events: none;
+}
+
+.pf-live-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.pf-live-hit:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.pf-live-blocked {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 1rem;
+  text-align: center;
+  background: var(--grad-pf-web);
+}
+
+.pf-live-host {
+  max-width: 100%;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+
+.pf-live-note {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.pf-live-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--surface);
+  text-decoration: none;
+}
+
+.pf-live-open:hover {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+
 /* Preview dokumen, poster, dan video */
 .pf-doc {
   width: 66%;
@@ -375,6 +456,24 @@
 
 .pf-modal .modal-header { border-bottom: 0; }
 .pf-modal .modal-footer { border-top: 0; }
+
+.pf-modal-preview {
+  position: relative;
+  margin-bottom: 1rem;
+}
+
+.pf-modal-preview:empty { margin-bottom: 0; }
+
+.pf-modal-preview .pf-live-wrap,
+.pf-modal-preview .pf-live-blocked {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
 
 .pf-modal-img {
   width: 100%;
