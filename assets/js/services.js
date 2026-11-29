@@ -39,7 +39,8 @@ window.JF = window.JF || {};
       esc(compact ? service.short || service.desc : service.desc) +
       "</p>" +
       '<ul class="feature-list">' + checkList(items) + "</ul>" +
-      '<a href="#konsultasi" class="btn-line" data-service="' +
+      '<a href="https://wa.me/6283186076296?text=Halo%20Joki%20Fauget%2C%20saya%20ingin%20konsultasi%20mengenai%20kebutuhan%20tugas%20atau%20project%20saya." class="btn-line" target="_blank"' +
+      ' rel="noopener" data-link="whatsapp" data-service="' +
       esc(service.value) + '">' +
       esc(service.cta) +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' +

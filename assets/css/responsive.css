@@ -39,11 +39,8 @@ button {
 
   .filter-btn,
   .btn-detail,
-  .btn-line { min-height: 42px; }
-
-  .form-control,
-  .form-select { font-size: 16px; min-height: 46px; }
-  textarea.form-control { min-height: 108px; }
+  .btn-line,
+  .consult-chip { min-height: 42px; }
 
   .section:not(.page-head):not(.final-cta) { padding: 3.2rem 0; }
   .hero { padding-top: 2rem; }
@@ -74,8 +71,6 @@ button {
     min-height: 46px;
   }
 
-  .final-cta .alert-actions .btn { width: 100%; }
-
   .filter-btn,
   .btn-detail,
   .btn-line {
@@ -87,10 +82,9 @@ button {
   .faq-btn { padding: 0.95rem 1rem; font-size: 0.92rem; }
   .faq-panel-inner { padding: 0.8rem 1rem 1rem; font-size: 0.86rem; }
 
-  .form-card { padding: 1.15rem; }
-  .form-control,
-  .form-select { font-size: 16px; min-height: 46px; }
-  textarea.form-control { min-height: 108px; }
+  .consult-card { padding: 1.15rem; }
+  .consult-top { gap: 0.7rem; }
+  .consult-icon { width: 44px; height: 44px; }
 
   .final-cta { padding: 2.8rem 0; }
   .final-cta p { font-size: 0.92rem; }
@@ -114,11 +108,8 @@ button {
 @media (pointer: coarse) {
   .filter-btn,
   .btn-detail,
-  .btn-line { min-height: 42px; }
-
-  .form-control,
-  .form-select { font-size: 16px; min-height: 46px; }
-  textarea.form-control { min-height: 108px; }
+  .btn-line,
+  .consult-chip { min-height: 42px; }
 }
 
 @media (hover: none) {

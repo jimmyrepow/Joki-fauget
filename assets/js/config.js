@@ -22,19 +22,21 @@ window.JF.config = {
     title: "Joki Fauget — Tugas Beres, Project Tuntas."         // judul tab browser
   },
 
-  /* --------------------------------------------------------
-     2. KONTAK
-     WhatsApp: kode negara tanpa "+" dan tanpa spasi.
-     Contoh: "6281234567890"
-     Jika dikosongkan (""), form tetap berjalan: pesan akan
-     ditampilkan untuk disalin, dan tidak ada nomor palsu.
-     -------------------------------------------------------- */
-  contact: {
-    whatsapp: "",
-    instagram: "joki.tugas.pdg",
-    instagramHandle: "@joki.tugas.pdg",
-    email: ""                                                   // opsional
-  },
+   /* --------------------------------------------------------
+      2. KONTAK
+      WhatsApp: kode negara tanpa "+" dan tanpa spasi.
+      Contoh: "6281234567890" untuk 0812-3456-7890.
+      Semua tombol konsultasi langsung membuka wa.me ke nomor ini.
+      Jika dikosongkan (""), tautan WhatsApp disembunyikan agar
+      tidak ada nomor palsu; Instagram tetap tersedia.
+      -------------------------------------------------------- */
+   contact: {
+     whatsapp: "6283186076296",                                  // 083186076296
+     whatsappDisplay: "083186076296",                            // teks yang tampil di halaman
+     instagram: "joki.tugas.pdg",
+     instagramHandle: "@joki.tugas.pdg",
+     email: ""                                                   // opsional
+   },
 
   /* --------------------------------------------------------
      3. TEMA
@@ -51,14 +53,14 @@ window.JF.config = {
     }
   },
 
-  /* --------------------------------------------------------
-     4. PESAN WHATSAPP & FORM
-     -------------------------------------------------------- */
-  messages: {
-    default:
-      "Halo Joki Fauget, saya ingin konsultasi mengenai kebutuhan tugas atau project saya.",
-    sent: "Pesan sudah disiapkan. Lanjutkan pengiriman di WhatsApp.",
-    missingNumber:
-      "Nomor WhatsApp belum dikonfigurasi. Salin pesan di bawah atau kirim lewat Instagram:"
-  }
+   /* --------------------------------------------------------
+      4. PESAN WHATSAPP
+      {category} akan diganti otomatis oleh kategori yang dipilih.
+      -------------------------------------------------------- */
+   messages: {
+     default:
+       "Halo Joki Fauget, saya ingin konsultasi mengenai kebutuhan tugas atau project saya.",
+     category:
+       "Halo Joki Fauget, saya ingin konsultasi layanan {category}. Boleh saya jelaskan detail kebutuhannya?"
+   }
 };

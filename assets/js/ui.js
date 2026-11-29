@@ -4,9 +4,8 @@
    1. Shadow header saat halaman discroll
    2. Tutup menu mobile setelah link diklik
    3. Animasi reveal saat elemen masuk viewport
-   4. Highlight menu aktif sesuai section yang terlihat
-    5. CTA layanan yang otomatis memilih kategori di form
-    6. Notifikasi informasi untuk tautan yang belum tersedia
+    4. Highlight menu aktif sesuai section yang terlihat
+     5. Notifikasi informasi untuk tautan yang belum tersedia
    ============================================================ */
 window.JF = window.JF || {};
 
@@ -125,23 +124,7 @@ window.JF = window.JF || {};
     });
   }
 
-  /* ---------- 5. CTA membawa pilihan kategori ---------- */
-  function initServicePreference() {
-    var select = document.getElementById("kategori");
-    if (!select) return;
-
-    document.addEventListener("click", function (event) {
-      var trigger = event.target.closest("[data-service]");
-      if (!trigger) return;
-
-      var value = trigger.getAttribute("data-service");
-      Array.prototype.forEach.call(select.options, function (option) {
-        if (option.value === value) select.value = value;
-      });
-    });
-  }
-
-  /* ---------- 6. Notifikasi informasi ringan ---------- */
+  /* ---------- 5. Notifikasi informasi ringan ---------- */
   function showInfo(message, options) {
     options = options || {};
 
@@ -199,7 +182,6 @@ window.JF = window.JF || {};
       initHeader();
       initMobileNav();
       initActiveNav();
-      initServicePreference();
       observeReveal($$(".reveal"));
     },
     observeReveal: observeReveal,

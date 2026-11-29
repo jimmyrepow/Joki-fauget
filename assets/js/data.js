@@ -146,10 +146,12 @@ window.JF = window.JF || {};
   ];
 
   /* --------------------------------------------------------
-     PORTFOLIO (semua item di sini masih DEMO, bukan klien asli)
+     PORTFOLIO
+     4 website live (live: true, punya url) + 8 contoh demo.
      -------------------------------------------------------- */
   var categories = [
     { key: "all", label: "Semua" },
+    { key: "live", label: "Website Live" },
     { key: "web", label: "Website" },
     { key: "data", label: "Data" },
     { key: "akademik", label: "Akademik" },
@@ -158,6 +160,54 @@ window.JF = window.JF || {};
   ];
 
   var portfolio = [
+    {
+      title: "BDA Camp — Rental Tenda Padang",
+      category: "web",
+      categoryLabel: "Website Live",
+      live: true,
+      mock: "web",
+      image: "assets/img/portfolio/bda-camp.svg",
+      alt: "Pratinjau website BDA Camp rental tenda camping Padang dengan katalog alat outdoor dan kalkulator sewa",
+      desc: "Website rental tenda dan alat camping di Padang: katalog peralatan, paket tour guide gunung dan pulau, kalkulator sewa otomatis, serta pemesanan lewat WhatsApp yang buka 24 jam.",
+      points: ["Katalog sewa tenda, matras, sleeping bag, dan carrier", "Kalkulator sewa otomatis", "Paket tour guide gunung dan pulau Sumbar", "Optimasi SEO lokal Padang"],
+      url: "https://bda-camp.vercel.app/"
+    },
+    {
+      title: "Telkom Akses Internship — Absensi Magang",
+      category: "web",
+      categoryLabel: "Website Live",
+      live: true,
+      mock: "dash",
+      image: "assets/img/portfolio/telkom-akses-internship.svg",
+      alt: "Pratinjau dashboard absensi magang Telkom Akses dengan rekap kehadiran dan ekspor Excel",
+      desc: "Aplikasi absensi magang TELKOM AKSES INTERNSHIP berbasis web: pencatatan kehadiran, kelola data peserta, ekspor laporan Excel, dan notifikasi yang rapi.",
+      points: ["Dashboard absensi dan rekap kehadiran", "Integrasi database Supabase", "Ekspor laporan ke Excel", "Tampilan responsif dengan Bootstrap"],
+      url: "https://inttern-telkom.vercel.app/"
+    },
+    {
+      title: "Elegant Barbershop Solok",
+      category: "web",
+      categoryLabel: "Website Live",
+      live: true,
+      mock: "web",
+      image: "assets/img/portfolio/elegant-barber.svg",
+      alt: "Pratinjau website Elegant Barbershop Solok bertema hitam emas dengan daftar layanan pangkas",
+      desc: "Website barbershop pria di Solok dengan semboyan Masuak Cayah Kalua Cogah: profil layanan pangkas premium, Korean perming, bleaching, hair coloring, harga, lokasi, dan reservasi via WhatsApp.",
+      points: ["Tampilan premium hitam dan emas", "Katalog layanan mulai Rp 20.000", "Lokasi Jl. Perwira, Kota Solok", "Schema BarberShop dan SEO lokal"],
+      url: "https://elegant-barber.vercel.app/"
+    },
+    {
+      title: "BluDecor — Wedding Planner Padang",
+      category: "web",
+      categoryLabel: "Website Live",
+      live: true,
+      mock: "web",
+      image: "assets/img/portfolio/blu-decor.svg",
+      alt: "Pratinjau website BluDecor dekorasi pernikahan Padang bertema navy dan emas",
+      desc: "Website dekorasi event premium di Padang untuk pernikahan, lamaran, aqiqah, dan party planner. Mengusung estetika navy–emas, katalog layanan, galeri, dan kontak WhatsApp.",
+      points: ["Arsitek event dan wedding planner", "Paket dekorasi pernikahan, lamaran, dan aqiqah", "Tema navy–emas yang elegan", "Schema LocalBusiness dan SEO lokal Padang"],
+      url: "https://blu-decor.vercel.app/"
+    },
     {
       title: "Landing Page Kafe",
       category: "web",
@@ -246,20 +296,24 @@ window.JF = window.JF || {};
       -------------------------------------------------------- */
   var faqs = [
     {
+      q: "Bagaimana cara menghubungi Joki Fauget?",
+      a: "Hubungi WhatsApp atau telepon di nomor 083186076296. Selain itu, Joki Fauget juga bisa dihubungi lewat Instagram @joki.tugas.pdg. Konsultasi bisa dilakukan lewat chat tanpa mengisi form."
+    },
+    {
       q: "Layanan apa saja yang tersedia?",
-      a: "Tersedia lima kategori: Bantuan Akademik, Website & Programming, Data Processing, Dokumen & Desain, serta Multimedia & Kreatif. Pilih kategori yang paling mendekati kebutuhan Anda, lalu jelaskan detailnya di form konsultasi."
+      a: "Tersedia lima kategori: Bantuan Akademik, Website & Programming, Data Processing, Dokumen & Desain, serta Multimedia & Kreatif. Pilih kategori yang paling mendekati kebutuhan Anda, lalu jelaskan detailnya lewat WhatsApp 083186076296."
     },
     {
       q: "Bagaimana cara memesan?",
-      a: "Cukup isi form konsultasi dengan topik, detail, dan kontak yang bisa dihubungi. Setelah itu Anda akan diarahkan untuk melanjutkan komunikasi melalui WhatsApp atau Instagram."
+      a: "Hubungi WhatsApp 083186076296, lalu sampaikan jenis pekerjaan, detail, dan tenggat waktu. Tim Joki Fauget akan membalas untuk menyepakati cakupan, biaya, dan estimasi waktu sebelum pekerjaan dimulai."
     },
     {
       q: "Bisa konsultasi dulu sebelum memesan?",
-      a: "Bisa. Gunakan kolom detail pada form untuk menjelaskan kebutuhan, lalu kami bantu arahkan kategori dan cakupan pekerjaan yang paling sesuai."
+      a: "Bisa. Kirim pesan singkat lewat WhatsApp 083186076296 untuk menjelaskan kebutuhan. Kami bantu arahkan kategori dan cakupan pekerjaan yang paling sesuai, tanpa harus langsung memesan."
     },
     {
       q: "Berapa biayanya?",
-      a: "Biaya disesuaikan dengan jenis pekerjaan, kompleksitas, dan tenggat waktu. Kami belum mencantumkan angka tetap agar estimasi bisa dibuat lebih tepat setelah kebutuhan Anda jelas."
+      a: "Biaya disesuaikan dengan jenis pekerjaan, kompleksitas, dan tenggat waktu. Estimasi dibicarakan setelah Anda menjelaskan kebutuhan lewat WhatsApp, jadi tidak ada angka tetap untuk semua project."
     },
     {
       q: "Apakah revisi termasuk?",
@@ -271,11 +325,11 @@ window.JF = window.JF || {};
     },
     {
       q: "Bisa meminta layanan yang tidak ada dalam daftar?",
-      a: "Bisa. Selama masih berkaitan dengan akademik, website, data, dokumen/desain, atau multimedia, tulis permintaan Anda pada kolom detail. Kami akan membantu menentukan apakah bisa dikerjakan."
+      a: "Bisa. Selama masih berkaitan dengan akademik, website, data, dokumen/desain, atau multimedia, sampaikan permintaan Anda lewat WhatsApp. Kami akan membantu menentukan apakah bisa dikerjakan."
     },
     {
       q: "File atau data dikirim seperti apa?",
-      a: "Kirim file pendukung melalui kanal komunikasi yang digunakan setelah form diisi. Pastikan file mudah dibuka dan sertakan catatan singkat mengenai bagian yang perlu dibantu."
+      a: "Kirim file pendukung langsung melalui chat WhatsApp di nomor 083186076296. Pastikan file mudah dibuka dan sertakan catatan singkat mengenai bagian yang perlu dibantu."
     },
     {
       q: "Pengerjaannya bisa dilakukan online?",

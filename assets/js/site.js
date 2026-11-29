@@ -1,12 +1,13 @@
 /* ============================================================
    Joki Fauget — site.js
-   Menyuntikkan nilai dari config.js ke dalam halaman:
-     [data-site="..."]            -> teks dari config.site
-     [data-contact="..."]         -> teks dari config.contact
-     [data-link="instagram"]      -> href profil Instagram
-      [data-link="whatsapp"]       -> href WhatsApp (disembunyikan bila kosong)
-   Jadi mengubah nama brand, tahun, atau akun sosial cukup
-   dilakukan di config.js.
+    Menyuntikkan nilai dari config.js ke dalam halaman:
+      [data-site="..."]            -> teks dari config.site
+      [data-contact="..."]         -> teks dari config.contact
+      [data-link="instagram"]      -> href profil Instagram
+      [data-link="whatsapp"]       -> href wa.me (disembunyikan bila kosong)
+      [data-link="tel"]            -> href tel: nomor WhatsApp
+    data-service pada tautan WhatsApp mengisi pesan sesuai kategori.
+    Jadi mengubah nomor, brand, tahun, atau sosial cukup di config.js.
    ============================================================ */
 window.JF = window.JF || {};
 
@@ -40,6 +41,7 @@ window.JF = window.JF || {};
 
     applyText("data-contact", {
       instagramHandle: JF.config.contact.instagramHandle,
+      whatsappDisplay: JF.config.contact.whatsappDisplay,
       email: JF.config.contact.email
     });
 
@@ -62,8 +64,12 @@ window.JF = window.JF || {};
     var links = $$('[data-link="whatsapp"]');
     if (!links.length) return;
 
-    var url = JF.utils.waLink();
     links.forEach(function (el) {
+      var service = el.getAttribute("data-service");
+      var url = service
+        ? JF.utils.waLink(JF.utils.serviceMessage(service))
+        : JF.utils.waLink();
+
       if (url) {
         el.setAttribute("href", url);
         el.setAttribute("target", "_blank");
@@ -76,11 +82,20 @@ window.JF = window.JF || {};
     });
   }
 
+  function initTel() {
+    var url = JF.utils.telLink();
+    $$('[data-link="tel"]').forEach(function (el) {
+      if (url) el.setAttribute("href", url);
+      else el.setAttribute("aria-disabled", "true");
+    });
+  }
+
   JF.site = {
     init: function () {
       initText();
       initInstagram();
       initWhatsApp();
+      initTel();
     }
   };
 })(window.JF);

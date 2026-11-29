@@ -333,6 +333,30 @@
   color: var(--bg);
 }
 
+.pf-badge.is-live {
+  background: rgba(37, 211, 102, 0.16);
+  border-color: rgba(37, 211, 102, 0.55);
+  color: #15803d;
+}
+
+[data-theme="dark"] .pf-badge.is-live { color: #5be38b; }
+
+.pf-live-link {
+  margin-top: 0.5rem;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-bottom: 1px solid var(--accent);
+  color: var(--accent-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.18s, gap 0.15s ease;
+}
+
+.pf-live-link:hover { gap: 0.5rem; }
+
 .pf-empty {
   display: none;
   text-align: center;

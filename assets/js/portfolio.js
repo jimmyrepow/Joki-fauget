@@ -70,22 +70,30 @@ window.JF = window.JF || {};
 
   function card(item, index, preview) {
     var action = preview
-      ? '<a href="portfolio.html" class="btn-preview-link" aria-label="Buka portfolio lengkap">Lihat Portfolio ' + ARROW + "</a>"
+      ? (item.live
+        ? '<a href="' + esc(item.url || "") + '" class="btn-preview-link" target="_blank" rel="noopener" aria-label="Buka website ' + esc(item.title) + '">Buka Website ' + ARROW + "</a>"
+        : '<a href="portfolio.html" class="btn-preview-link" aria-label="Buka portfolio lengkap">Lihat Portfolio ' + ARROW + "</a>")
       : '<button type="button" class="btn-detail" aria-label="Lihat detail ' + esc(item.title) + '"' +
         ' data-title="' + esc(item.title) + '"' +
         ' data-cat="' + esc(item.categoryLabel) + '"' +
         ' data-desc="' + esc(item.desc) + '"' +
         ' data-image="' + esc(item.image || "") + '"' +
         ' data-alt="' + esc(item.alt) + '"' +
-        ' data-points="' + esc(item.points.join("|")) + '">Lihat Detail</button>';
+        ' data-points="' + esc(item.points.join("|")) + '"' +
+        ' data-url="' + esc(item.url || "") + '">Lihat Detail</button>' +
+        (item.live
+          ? '<a class="pf-live-link" href="' + esc(item.url || "") + '" target="_blank" rel="noopener">Buka Website Live ' + ARROW + "</a>"
+          : "");
 
     return (
       '<div class="col-12 col-sm-6 col-lg-4 reveal' +
       (index % 3 === 1 ? " d1" : index % 3 === 2 ? " d2" : "") +
-      '" data-category="' + esc(item.category) + '">' +
+      '" data-category="' + esc(item.category) + '" data-live="' +
+      (item.live ? "true" : "false") + '">' +
       '<article class="portfolio-card card-lift">' +
       '<div class="pf-preview ' + esc(item.mock) + '">' +
-      '<span class="pf-badge">Demo Project</span>' +
+      '<span class="pf-badge' + (item.live ? " is-live" : "") + '">' +
+      (item.live ? "Website Live" : "Demo Project") + "</span>" +
       (item.image
         ? '<img class="pf-img" src="' + esc(item.image) + '" alt="' + esc(item.alt) +
           '" width="800" height="500" loading="lazy" decoding="async" />'
@@ -155,8 +163,12 @@ window.JF = window.JF || {};
 
       var shown = 0;
       $$("#portfolioGrid > [data-category]").forEach(function (column) {
+        var isLiveFilter = filter === "live";
         var match =
-          filter === "all" || column.getAttribute("data-category") === filter;
+          filter === "all" ||
+          (isLiveFilter
+            ? column.getAttribute("data-live") === "true"
+            : column.getAttribute("data-category") === filter);
 
         column.classList.toggle("hide", !match);
 
@@ -187,6 +199,7 @@ window.JF = window.JF || {};
     var desc = document.getElementById("pfModalDesc");
     var image = document.getElementById("pfModalImg");
     var list = document.getElementById("pfModalPoints");
+    var liveLink = document.getElementById("pfModalLive");
     if (!title || !cat || !desc || !list) return;
 
     document.addEventListener("click", function (event) {
@@ -196,6 +209,17 @@ window.JF = window.JF || {};
       title.textContent = button.getAttribute("data-title") || "";
       cat.textContent = button.getAttribute("data-cat") || "";
       desc.textContent = button.getAttribute("data-desc") || "";
+
+      if (liveLink) {
+        var liveUrl = button.getAttribute("data-url") || "";
+        if (liveUrl) {
+          liveLink.href = liveUrl;
+          liveLink.classList.remove("d-none");
+        } else {
+          liveLink.classList.add("d-none");
+          liveLink.removeAttribute("href");
+        }
+      }
 
       var source = button.getAttribute("data-image") || "";
       if (image) {

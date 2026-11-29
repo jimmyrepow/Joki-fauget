@@ -38,11 +38,27 @@ window.JF = window.JF || {};
     return "https://wa.me/" + number + "?text=" + encodeURIComponent(text);
   }
 
+  /* Pesan default untuk kategori layanan yang dipilih. */
+  function serviceMessage(category) {
+    var messages = JF.config.messages || {};
+    var template =
+      (category && messages.category) || messages.default || "";
+    return String(template).replace(/\{category\}/g, category || "Umum");
+  }
+
+  /* Link telepon/tel: memakai nomor yang sama dengan WhatsApp. */
+  function telLink() {
+    var number = (JF.config.contact && JF.config.contact.whatsapp) || "";
+    return number ? "tel:+" + number : null;
+  }
+
   JF.utils = {
     $: $,
     $$: $$,
     escapeHtml: escapeHtml,
     escapeAttr: escapeHtml,
-    waLink: waLink
+    waLink: waLink,
+    serviceMessage: serviceMessage,
+    telLink: telLink
   };
 })(window.JF);

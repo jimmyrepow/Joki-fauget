@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" role="img" aria-label="Pratinjau aplikasi absensi magang Telkom Akses Internship">
+  <rect width="800" height="500" fill="#FCE4F1"/>
+  <rect x="30" y="26" width="740" height="448" rx="16" fill="#FFFFFF" stroke="#F1C9DF" stroke-width="2"/>
+  <rect x="30" y="26" width="170" height="448" rx="16" fill="#EC4899"/>
+  <path d="M30 420h170v54H30z" fill="#EC4899"/>
+  <text x="54" y="70" font-family="Arial,sans-serif" font-size="17" font-weight="bold" fill="#FFFFFF">TELKOM</text>
+  <text x="54" y="90" font-family="Arial,sans-serif" font-size="12" fill="#FFE4F1">AKSES INTERNSHIP</text>
+  <rect x="48" y="122" width="132" height="30" rx="8" fill="#FFFFFF" fill-opacity="0.18"/>
+  <text x="64" y="142" font-family="Arial,sans-serif" font-size="12" fill="#FFFFFF">Dashboard</text>
+  <rect x="48" y="164" width="132" height="30" rx="8" fill="none" stroke="#FFFFFF" stroke-opacity="0.5"/>
+  <text x="64" y="184" font-family="Arial,sans-serif" font-size="12" fill="#FFFFFF">Absensi</text>
+  <rect x="48" y="206" width="132" height="30" rx="8" fill="none" stroke="#FFFFFF" stroke-opacity="0.5"/>
+  <text x="64" y="226" font-family="Arial,sans-serif" font-size="12" fill="#FFFFFF">Peserta</text>
+  <rect x="48" y="248" width="132" height="30" rx="8" fill="none" stroke="#FFFFFF" stroke-opacity="0.5"/>
+  <text x="64" y="268" font-family="Arial,sans-serif" font-size="12" fill="#FFFFFF">Laporan</text>
+  <text x="232" y="72" font-family="Arial,sans-serif" font-size="21" font-weight="bold" fill="#3B1730">Dashboard Absensi</text>
+  <rect x="600" y="50" width="132" height="30" rx="15" fill="#EC4899"/>
+  <text x="666" y="69" font-family="Arial,sans-serif" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Ekspor Excel</text>
+  <g>
+    <rect x="232" y="94" width="160" height="72" rx="10" fill="#FDF0F7" stroke="#F4CBDF"/>
+    <text x="248" y="120" font-family="Arial,sans-serif" font-size="11" fill="#8A5873">Total Peserta</text>
+    <text x="248" y="148" font-family="Arial,sans-serif" font-size="24" font-weight="bold" fill="#EC4899">128</text>
+    <rect x="408" y="94" width="160" height="72" rx="10" fill="#FDF0F7" stroke="#F4CBDF"/>
+    <text x="424" y="120" font-family="Arial,sans-serif" font-size="11" fill="#8A5873">Hadir Hari Ini</text>
+    <text x="424" y="148" font-family="Arial,sans-serif" font-size="24" font-weight="bold" fill="#EC4899">112</text>
+    <rect x="584" y="94" width="148" height="72" rx="10" fill="#FDF0F7" stroke="#F4CBDF"/>
+    <text x="600" y="120" font-family="Arial,sans-serif" font-size="11" fill="#8A5873">Tidak Hadir</text>
+    <text x="600" y="148" font-family="Arial,sans-serif" font-size="24" font-weight="bold" fill="#EC4899">16</text>
+  </g>
+  <rect x="232" y="186" width="500" height="254" rx="10" fill="#FFFFFF" stroke="#F1C9DF"/>
+  <rect x="232" y="186" width="500" height="34" rx="10" fill="#FDF0F7"/>
+  <text x="250" y="208" font-family="Arial,sans-serif" font-size="12" font-weight="bold" fill="#3B1730">Rekap Kehadiran Magang</text>
+  <g font-family="Arial,sans-serif" font-size="11" fill="#6B4A5E">
+    <text x="250" y="248">Nama</text><text x="410" y="248">Divisi</text><text x="540" y="248">Status</text><text x="660" y="248"> Jam</text>
+    <text x="250" y="282">Andi Pratama</text><text x="410" y="282">IT Support</text><text x="540" y="282">Hadir</text><text x="660" y="282">08.02</text>
+    <text x="250" y="316">Siti Rahma</text><text x="410" y="316">HRD</text><text x="540" y="316">Hadir</text><text x="660" y="316">08.10</text>
+    <text x="250" y="350">Rizky Ananda</text><text x="410" y="350">Finance</text><text x="540" y="350">Izin</text><text x="660" y="350">-</text>
+    <text x="250" y="384">Dewi Anggraini</text><text x="410" y="384">Marketing</text><text x="540" y="384">Hadir</text><text x="660" y="384">07.58</text>
+  </g>
+  <g fill="#25A35C">
+    <circle cx="548" cy="278" r="4"/><circle cx="548" cy="312" r="4"/><circle cx="548" cy="380" r="4"/>
+  </g>
+  <circle cx="548" cy="346" r="4" fill="#F59E0B"/>
+  <path d="M232 262h500M232 296h500M232 330h500M232 364h500" stroke="#F7DDEA" stroke-width="1"/>
+</svg>
