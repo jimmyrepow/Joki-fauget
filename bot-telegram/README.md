@@ -3,8 +3,9 @@
 Bot polling mandiri untuk admin: pantau lead, kelola permintaan review, dan terima review + foto langsung dari Telegram ke Supabase.
 
 ## Menjalankan
-1. Isi `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, dan `NEXT_PUBLIC_SITE_URL` di `.env` root (atau `bot-telegram/.env`).
-2. Jalankan:
+1. Isi `TELEGRAM_BOT_TOKEN`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, dan `NEXT_PUBLIC_SITE_URL` di `.env` root (atau `bot-telegram/.env`).
+2. **Sebelum** menjalankan bot, kirim `/start` ke bot di Telegram lalu jalankan `npm run bot:chatid` agar `TELEGRAM_CHAT_ID` dan `ADMIN_CHAT_IDS` terisi otomatis (lakukan ini dulu agar pesan `/start` tidak terserap bot polling).
+3. Jalankan:
    ```bash
    npm run bot:telegram
    ```

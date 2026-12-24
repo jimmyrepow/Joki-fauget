@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { FormStatusMessage } from "@/components/consultation/FormStatusMessage";
+import { readClientJson } from "@/lib/http/client";
 import type { FormStatus } from "@/types/consultation";
 
 export function ReviewForm({
@@ -25,9 +26,9 @@ export function ReviewForm({
       const body = new FormData();
       body.append("file", file);
       const response = await fetch("/api/review/upload", { method: "POST", body });
-      const data = (await response.json()) as { ok: boolean; url?: string; error?: string };
-      if (!response.ok || !data.url) {
-        setStatus({ type: "err", msg: data.error || "Gagal mengunggah foto." });
+      const data = await readClientJson<{ ok: boolean; url?: string; error?: string }>(response);
+      if (!response.ok || !data?.url) {
+        setStatus({ type: "err", msg: data?.error || "Gagal mengunggah foto." });
         return;
       }
       setForm((current) => ({ ...current, photoUrl: data.url || null }));
@@ -48,9 +49,9 @@ export function ReviewForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      const data = (await response.json()) as { ok: boolean; error?: string };
-      if (!response.ok || !data.ok) {
-        setStatus({ type: "err", msg: data.error || "Gagal mengirim review." });
+      const data = await readClientJson<{ ok: boolean; error?: string }>(response);
+      if (!response.ok || !data?.ok) {
+        setStatus({ type: "err", msg: data?.error || "Gagal mengirim review." });
         return;
       }
       setDone(true);

@@ -59,7 +59,7 @@ Keamanan:
 
 ## Telegram Bot
 Lihat `bot-telegram/README.md`. Ringkasnya:
-- Isi `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, opsional `ADMIN_CHAT_IDS`.
+- Isi `TELEGRAM_BOT_TOKEN`; kirim `/start` ke bot lalu jalankan `npm run bot:chatid` untuk mengisi `TELEGRAM_CHAT_ID` & `ADMIN_CHAT_IDS` otomatis.
 - Jalankan `npm run bot:telegram`.
 - Website mengirim notifikasi lead baru & permintaan review ke `ADMIN_CHAT_IDS` (atau `TELEGRAM_CHAT_ID`).
 - Jika kosong, website tetap berjalan & data tetap tersimpan ke DB (notifikasi di-skip).

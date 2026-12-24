@@ -5,7 +5,7 @@ import { HeroFloatingBadge } from "@/components/hero/HeroFloatingBadge";
 export function HeroPreview() {
   return (
     <div className="relative mx-auto w-full max-w-[560px]">
-      <div className="card overflow-hidden shadow-lift ring-1 ring-black/[0.03]">
+      <div className="card jf-enter overflow-hidden shadow-lift ring-1 ring-black/[0.03]">
         <Image
           src={brandImages.hero}
           alt="Ilustrasi workspace digital dan progres project Joki Fauget"

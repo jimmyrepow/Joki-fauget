@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useState } from "react";
+import { readClientJson, safeFetch } from "@/lib/http/client";
 
 export function ImageUploadField({
   label,
@@ -23,10 +24,10 @@ export function ImageUploadField({
       const form = new FormData();
       form.append("file", file);
       form.append("folder", folder);
-      const response = await fetch("/api/admin/upload", { method: "POST", body: form });
-      const data = (await response.json()) as { ok: boolean; url?: string; error?: string };
-      if (!response.ok || !data.url) {
-        setError(data.error || "Gagal mengunggah gambar.");
+      const response = await safeFetch("/api/admin/upload", { method: "POST", body: form });
+      const data = await readClientJson<{ ok: boolean; url?: string; error?: string }>(response);
+      if (!response || !response.ok || !data?.url) {
+        setError(data?.error || "Gagal mengunggah gambar.");
         return;
       }
       onChange(data.url);

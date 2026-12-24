@@ -1,4 +1,5 @@
 "use client";
+import { safeFetch } from "@/lib/http/client";
 import type { AdminLead } from "@/types/admin";
 
 const statusLabels: Record<AdminLead["status"], string> = {
@@ -19,12 +20,12 @@ export function LeadsPanel({
   onMessage: (msg: string, type: "ok" | "err") => void;
 }) {
   async function updateStatus(id: string, status: string) {
-    const response = await fetch("/api/admin/leads", {
+    const response = await safeFetch("/api/admin/leads", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, status }),
     });
-    if (!response.ok) {
+    if (!response || !response.ok) {
       onMessage("Gagal mengubah status lead.", "err");
       return;
     }
@@ -34,12 +35,12 @@ export function LeadsPanel({
 
   async function remove(id: string) {
     if (!window.confirm("Hapus lead ini?")) return;
-    const response = await fetch("/api/admin/leads", {
+    const response = await safeFetch("/api/admin/leads", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id }),
     });
-    if (!response.ok) {
+    if (!response || !response.ok) {
       onMessage("Gagal menghapus lead.", "err");
       return;
     }

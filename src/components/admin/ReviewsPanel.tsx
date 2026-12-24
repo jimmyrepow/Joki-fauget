@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { site } from "@/config/site";
+import { readClientJson, safeFetch } from "@/lib/http/client";
 import type { AdminReviewRequest } from "@/types/admin";
 
 const emptyForm = {
@@ -26,14 +27,14 @@ export function ReviewsPanel({
     event.preventDefault();
     setSaving(true);
     try {
-      const response = await fetch("/api/admin/reviews", {
+      const response = await safeFetch("/api/admin/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      const data = (await response.json()) as { ok: boolean; error?: string };
-      if (!response.ok || !data.ok) {
-        onMessage(data.error || "Gagal membuat permintaan review.", "err");
+      const data = await readClientJson<{ ok: boolean; error?: string }>(response);
+      if (!response || !response.ok || !data?.ok) {
+        onMessage(data?.error || "Gagal membuat permintaan review.", "err");
         return;
       }
       setForm(emptyForm);
@@ -45,12 +46,12 @@ export function ReviewsPanel({
   }
 
   async function update(id: string, status: string) {
-    const response = await fetch("/api/admin/reviews", {
+    const response = await safeFetch("/api/admin/reviews", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, status }),
     });
-    if (!response.ok) {
+    if (!response || !response.ok) {
       onMessage("Gagal memperbarui permintaan review.", "err");
       return;
     }
@@ -60,12 +61,12 @@ export function ReviewsPanel({
 
   async function remove(id: string) {
     if (!window.confirm("Hapus permintaan review ini?")) return;
-    const response = await fetch("/api/admin/reviews", {
+    const response = await safeFetch("/api/admin/reviews", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id }),
     });
-    if (!response.ok) {
+    if (!response || !response.ok) {
       onMessage("Gagal menghapus permintaan review.", "err");
       return;
     }

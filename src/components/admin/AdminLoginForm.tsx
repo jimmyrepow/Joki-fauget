@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FormStatusMessage } from "@/components/consultation/FormStatusMessage";
+import { readClientJson } from "@/lib/http/client";
 import type { FormStatus } from "@/types/consultation";
 
 export function AdminLoginForm() {
@@ -21,9 +22,9 @@ export function AdminLoginForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
       });
-      const data = (await response.json()) as { ok: boolean; error?: string };
-      if (!response.ok || !data.ok) {
-        setStatus({ type: "err", msg: data.error || "Gagal login." });
+      const data = await readClientJson<{ ok: boolean; error?: string }>(response);
+      if (!response.ok || !data?.ok) {
+        setStatus({ type: "err", msg: data?.error || "Gagal login." });
         return;
       }
       router.push("/admin");
@@ -36,7 +37,7 @@ export function AdminLoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="card p-6 sm:p-8">
+    <form onSubmit={submit} className="card jf-enter p-6 sm:p-8">
       <div className="mb-6">
         <p className="font-display text-xl font-bold text-brand-navy">Login Admin</p>
         <p className="mt-1 text-[13px] text-[#6a7687]">Kelola lead, testimoni, review, dan portfolio.</p>

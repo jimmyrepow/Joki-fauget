@@ -32,9 +32,9 @@ export async function sendTelegramMessage(
   text: string,
   chatIdOverride?: string,
 ): Promise<TelegramNotificationResult> {
-  const config = getTelegramConfig();
-  const chatId = chatIdOverride || config?.chatId;
-  if (!config || !chatId) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = chatIdOverride || process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chatId) {
     return {
       ok: false,
       skipped: true,
@@ -43,7 +43,7 @@ export async function sendTelegramMessage(
   }
 
   try {
-    const response = await fetch(`https://api.telegram.org/bot${config.token}/sendMessage`, {
+    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

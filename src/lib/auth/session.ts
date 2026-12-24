@@ -53,10 +53,16 @@ export function verifySessionToken(token: string | undefined): AdminSession | nu
 }
 
 export function getSessionCookieOptions() {
+  const secure =
+    process.env.ADMIN_COOKIE_SECURE === "false"
+      ? false
+      : process.env.ADMIN_COOKIE_SECURE === "true"
+        ? true
+        : process.env.NODE_ENV === "production";
   return {
     httpOnly: true,
     sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
+    secure,
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
   };
@@ -67,9 +73,14 @@ export async function getAdminSession(): Promise<AdminSession | null> {
   const session = verifySessionToken(token);
   if (!session) return null;
 
-  const admin = await prisma.admin.findUnique({
-    where: { id: session.id },
-    select: { id: true, username: true },
-  });
-  return admin;
+  try {
+    const admin = await prisma.admin.findUnique({
+      where: { id: session.id },
+      select: { id: true, username: true },
+    });
+    return admin;
+  } catch (error) {
+    console.error("getAdminSession error:", error);
+    return null;
+  }
 }

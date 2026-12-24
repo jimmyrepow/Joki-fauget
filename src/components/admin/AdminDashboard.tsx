@@ -6,6 +6,7 @@ import { PortfolioPanel } from "@/components/admin/PortfolioPanel";
 import { ReviewsPanel } from "@/components/admin/ReviewsPanel";
 import { TestimonialsPanel } from "@/components/admin/TestimonialsPanel";
 import { FormStatusMessage } from "@/components/consultation/FormStatusMessage";
+import { readClientJson } from "@/lib/http/client";
 import type { FormStatus } from "@/types/consultation";
 import type { AdminLead, AdminPortfolioItem, AdminReviewRequest, AdminTestimonial } from "@/types/admin";
 
@@ -40,20 +41,27 @@ export function AdminDashboard({ username }: { username: string }) {
       ["/api/admin/portfolio", "items"],
     ] as const;
 
-    const responses = await Promise.all(endpoints.map(([url]) => fetch(url, { cache: "no-store" })));
-    if (responses.some((response) => response.status === 401)) {
-      router.push("/admin/login");
+    let responses: Response[];
+    let payloads: ({ ok?: boolean } | null)[];
+    try {
+      responses = await Promise.all(endpoints.map(([url]) => fetch(url, { cache: "no-store" })));
+      if (responses.some((response) => response.status === 401)) {
+        router.push("/admin/login");
+        return;
+      }
+      payloads = await Promise.all(responses.map((response) => readClientJson<{ ok?: boolean }>(response)));
+      if (!responses.every((response, index) => response.ok && payloads[index]?.ok)) {
+        onMessage("Gagal memuat data. Coba muat ulang.", "err");
+        return;
+      }
+    } catch {
+      onMessage("Tidak dapat terhubung ke server. Coba muat ulang.", "err");
       return;
     }
-    const payloads = await Promise.all(responses.map((response) => response.json()));
-    if (!responses.every((response, index) => response.ok && payloads[index].ok)) {
-      onMessage("Gagal memuat data. Coba muat ulang.", "err");
-      return;
-    }
-    setLeads(payloads[0].leads as AdminLead[]);
-    setTestimonials(payloads[1].testimonials as AdminTestimonial[]);
-    setReviews(payloads[2].reviews as AdminReviewRequest[]);
-    setItems(payloads[3].items as AdminPortfolioItem[]);
+    setLeads((payloads[0] as { leads: AdminLead[] }).leads);
+    setTestimonials((payloads[1] as { testimonials: AdminTestimonial[] }).testimonials);
+    setReviews((payloads[2] as { reviews: AdminReviewRequest[] }).reviews);
+    setItems((payloads[3] as { items: AdminPortfolioItem[] }).items);
   }, [onMessage, router]);
 
   useEffect(() => {
@@ -98,7 +106,7 @@ export function AdminDashboard({ username }: { username: string }) {
 
       {status && <FormStatusMessage status={status} />}
 
-      <div className="mt-5">
+      <div key={tab} className="jf-enter mt-5">
         {tab === "ringkasan" && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
@@ -107,7 +115,7 @@ export function AdminDashboard({ username }: { username: string }) {
               { label: "Permintaan review", value: reviews.length, note: `${reviews.filter((r) => r.status === "PENDING" || r.status === "SENT").length} aktif` },
               { label: "Portfolio", value: items.length, note: `${items.filter((i) => i.active).length} tayang` },
             ].map((card) => (
-              <div key={card.label} className="card p-6">
+              <div key={card.label} className="card card-hover p-6">
                 <p className="text-[13px] font-semibold text-[#6a7687]">{card.label}</p>
                 <p className="mt-2 font-display text-4xl font-bold text-brand-navy">{card.value}</p>
                 <p className="mt-1 text-[12px] text-[#8a6a2a]">{card.note}</p>

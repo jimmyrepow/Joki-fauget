@@ -1,3 +1,5 @@
+import { Reveal } from "@/components/ui/Reveal";
+
 type PageSectionProps = {
   id?: string;
   tone?: "default" | "cream" | "header";
@@ -16,7 +18,9 @@ export function PageSection({ id, tone = "default", className = "", children }: 
 
   return (
     <section id={id} className={`${toneClass} ${padding} ${className}`.trim()}>
-      <div className="container-shell">{children}</div>
+      <div className="container-shell">
+        <Reveal>{children}</Reveal>
+      </div>
     </section>
   );
 }

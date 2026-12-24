@@ -23,10 +23,13 @@ export async function uploadImage(file: File, folder: string): Promise<string> {
   }
 
   const client = getClient();
-  const { data: buckets } = await client.storage.listBuckets();
+  const { data: buckets, error: listError } = await client.storage.listBuckets();
+  if (listError) throw new Error(`Gagal memeriksa bucket: ${listError.message}`);
   if (!buckets?.some((bucket) => bucket.name === BUCKET)) {
     const { error: createError } = await client.storage.createBucket(BUCKET, { public: true });
-    if (createError) throw new Error(`Gagal menyiapkan bucket: ${createError.message}`);
+    if (createError && !/already exists|duplicate/i.test(createError.message)) {
+      throw new Error(`Gagal menyiapkan bucket: ${createError.message}`);
+    }
   }
 
   const ext = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";

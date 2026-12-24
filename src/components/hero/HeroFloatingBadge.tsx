@@ -9,7 +9,8 @@ export function HeroFloatingBadge({
 }) {
   return (
     <div
-      className={`absolute hidden rounded-xl border border-[#e6dcc8] bg-white px-4 py-3 shadow-soft sm:block ${
+      style={position === "right" ? { animationDelay: "1.2s" } : undefined}
+      className={`jf-float absolute hidden rounded-xl border border-[#e6dcc8] bg-white px-4 py-3 shadow-soft sm:block ${
         position === "left" ? "-left-4 top-10" : "-right-2 bottom-10"
       }`}
     >

@@ -1,4 +1,4 @@
-import { jsonError, jsonOk } from "@/lib/http/json";
+import { handleApiError, jsonError, jsonOk } from "@/lib/http/json";
 import { uploadImage } from "@/lib/services/storage";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +26,6 @@ export async function POST(req: Request) {
     });
     return jsonOk({ ok: true, url });
   } catch (error) {
-    return jsonError(error instanceof Error ? error.message : "Gagal mengunggah gambar.", 400);
+    return handleApiError(error, "Gagal mengunggah gambar. Pastikan format JPG/PNG/WebP maks 2 MB.");
   }
 }

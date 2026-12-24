@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ImageUploadField } from "@/components/admin/ImageUploadField";
+import { readClientJson, safeFetch } from "@/lib/http/client";
 import type { AdminTestimonial } from "@/types/admin";
 
 const emptyForm = {
@@ -28,14 +29,14 @@ export function TestimonialsPanel({
     event.preventDefault();
     setSaving(true);
     try {
-      const response = await fetch("/api/admin/testimonials", {
+      const response = await safeFetch("/api/admin/testimonials", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      const data = (await response.json()) as { ok: boolean; error?: string };
-      if (!response.ok || !data.ok) {
-        onMessage(data.error || "Gagal menyimpan testimoni.", "err");
+      const data = await readClientJson<{ ok: boolean; error?: string }>(response);
+      if (!response || !response.ok || !data?.ok) {
+        onMessage(data?.error || "Gagal menyimpan testimoni.", "err");
         return;
       }
       setForm(emptyForm);
@@ -47,12 +48,12 @@ export function TestimonialsPanel({
   }
 
   async function togglePublished(item: AdminTestimonial) {
-    const response = await fetch("/api/admin/testimonials", {
+    const response = await safeFetch("/api/admin/testimonials", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: item.id, published: !item.published }),
     });
-    if (!response.ok) {
+    if (!response || !response.ok) {
       onMessage("Gagal mengubah status tayang.", "err");
       return;
     }
@@ -61,12 +62,12 @@ export function TestimonialsPanel({
 
   async function remove(id: string) {
     if (!window.confirm("Hapus testimoni ini?")) return;
-    const response = await fetch("/api/admin/testimonials", {
+    const response = await safeFetch("/api/admin/testimonials", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id }),
     });
-    if (!response.ok) {
+    if (!response || !response.ok) {
       onMessage("Gagal menghapus testimoni.", "err");
       return;
     }

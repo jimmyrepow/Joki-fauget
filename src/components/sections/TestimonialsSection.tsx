@@ -16,7 +16,7 @@ export function TestimonialsSection({ testimonials }: { testimonials: PublicTest
       />
       <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {testimonials.map((item) => (
-          <article key={item.id} className="card flex flex-col p-6">
+          <article key={item.id} className="card card-hover flex flex-col p-6">
             <p className="text-[15px] text-[#c45516]">{"★".repeat(Math.max(1, Math.min(5, item.rating)))}</p>
             <p className="mt-3 flex-1 whitespace-pre-wrap text-[15px] leading-7 text-[#425168]">
               “{item.content}”

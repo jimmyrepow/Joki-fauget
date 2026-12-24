@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ImageUploadField } from "@/components/admin/ImageUploadField";
+import { readClientJson, safeFetch } from "@/lib/http/client";
 import type { AdminPortfolioItem } from "@/types/admin";
 
 const categories = [
@@ -39,14 +40,14 @@ export function PortfolioPanel({
     setSaving(true);
     try {
       const payload = { ...form, points: form.points.split("\n").map((p) => p.trim()).filter(Boolean) };
-      const response = await fetch("/api/admin/portfolio", {
+      const response = await safeFetch("/api/admin/portfolio", {
         method: form.id ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = (await response.json()) as { ok: boolean; error?: string };
-      if (!response.ok || !data.ok) {
-        onMessage(data.error || "Gagal menyimpan portfolio.", "err");
+      const data = await readClientJson<{ ok: boolean; error?: string }>(response);
+      if (!response || !response.ok || !data?.ok) {
+        onMessage(data?.error || "Gagal menyimpan portfolio.", "err");
         return;
       }
       setForm(emptyForm);
@@ -58,12 +59,12 @@ export function PortfolioPanel({
   }
 
   async function toggle(item: AdminPortfolioItem, key: "active" | "featured") {
-    const response = await fetch("/api/admin/portfolio", {
+    const response = await safeFetch("/api/admin/portfolio", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...item, [key]: !item[key] }),
     });
-    if (!response.ok) {
+    if (!response || !response.ok) {
       onMessage("Gagal memperbarui portfolio.", "err");
       return;
     }
@@ -72,12 +73,12 @@ export function PortfolioPanel({
 
   async function remove(id: string) {
     if (!window.confirm("Hapus item portfolio ini?")) return;
-    const response = await fetch("/api/admin/portfolio", {
+    const response = await safeFetch("/api/admin/portfolio", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id }),
     });
-    if (!response.ok) {
+    if (!response || !response.ok) {
       onMessage("Gagal menghapus portfolio.", "err");
       return;
     }

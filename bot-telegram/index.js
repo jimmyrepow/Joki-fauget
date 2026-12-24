@@ -40,7 +40,11 @@ async function telegram(method, payload = {}) {
 }
 
 function isAdmin(chatId) {
-  return ALLOWED_CHATS.length === 0 || ALLOWED_CHATS.includes(String(chatId));
+  if (ALLOWED_CHATS.length === 0) {
+    console.warn("TELEGRAM_CHAT_ID/ADMIN_CHAT_IDS belum diisi; perintah ditolak.");
+    return false;
+  }
+  return ALLOWED_CHATS.includes(String(chatId));
 }
 
 async function send(chatId, text) {
