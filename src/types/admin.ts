@@ -54,19 +54,55 @@ export type AdminBotPromo = {
   id: string;
   message: string;
   ctaUrl: string | null;
+  instagramUrl: string | null;
+  whatsapp: string | null;
   enabled: boolean;
   updatedAt: string;
 };
 
 export type AdminBotAdmin = {
-  chatId: string;
+  id: string;
+  chatId: string | null;
+  username: string | null;
   label: string | null;
   createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminBotSubscriber = {
+  id: string;
+  key: string;
+  chatId: string;
+  messageThreadId: number | null;
+  isTopic: boolean;
+  chatTitle: string | null;
+  firstName: string | null;
+  username: string | null;
+  type: string;
+  lastSeenAt: string;
+};
+
+export type AdminBotBroadcast = {
+  id: string;
+  title: string;
+  message: string;
+  ctaUrl: string | null;
+  scope: "all" | "private" | "topics" | "chat" | "topic";
+  targetChatId: string | null;
+  targetThreadId: number | null;
+  enabled: boolean;
+  sentCount: number;
+  lastSentAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type AdminBotSettings = {
   promo: AdminBotPromo;
+  broadcasts: AdminBotBroadcast[];
+  subscribers: AdminBotSubscriber[];
   subscriberCount: number;
+  topicCount: number;
   admins: AdminBotAdmin[];
   effectiveAdmins: string[];
   status: {

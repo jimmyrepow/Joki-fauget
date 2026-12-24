@@ -2,7 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth/session";
 import { getAdminChatIds } from "@/lib/auth/telegram-admins";
 import { handleApiError, jsonError, jsonOk, readJson, str } from "@/lib/http/json";
-import { sendTelegramMessage } from "@/lib/services/telegram";
+import { validateBotAdminInput, validateBotAdminUpdateInput } from "@/lib/validation/admin";
+import { addBotAdmin, removeBotAdmin, sendPromoToChat, updateBotAdmin } from "@/lib/services/bot";
 
 export const dynamic = "force-dynamic";
 
@@ -24,22 +25,31 @@ export async function POST(req: Request) {
     if (!(await getAdminSession())) return jsonError("Belum login.", 401);
     const body = await readJson(req);
     if (!body) return jsonError("Data tidak valid.", 400);
-    const chatId = str(body.chatId, 30).replace(/^@/, "");
-    const label = str(body.label, 80) || null;
-    if (!/^\d{5,20}$/.test(chatId)) {
-      return jsonError("Chat ID harus berupa angka 5–20 digit. Minta chat mengirim /chatid ke bot.", 400);
+    const validation = validateBotAdminInput(body);
+    if (!validation.ok) return jsonError(validation.error, 400);
+    const admin = await addBotAdmin(validation.data);
+    if (admin.chatId) {
+      await sendPromoToChat(
+        admin.chatId,
+        "✅ Anda terdaftar sebagai admin bot Joki Fauget. Tekan 📊 Menu atau ketik /menu untuk mulai.",
+        null,
+      ).catch(() => undefined);
     }
-
-    const admin = await prisma.botAdmin.upsert({
-      where: { chatId },
-      update: { label: label || undefined },
-      create: { chatId, label },
-    });
-    await sendTelegramMessage(
-      "✅ Anda ditambahkan sebagai admin bot Joki Fauget. Ketik /menu untuk melihat perintah admin.",
-      chatId,
-    ).catch(() => undefined);
     return jsonOk({ ok: true, admin, effective: await getAdminChatIds() }, 201);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function PATCH(req: Request) {
+  try {
+    if (!(await getAdminSession())) return jsonError("Belum login.", 401);
+    const body = await readJson(req);
+    if (!body) return jsonError("Data tidak valid.", 400);
+    const validation = validateBotAdminUpdateInput(body);
+    if (!validation.ok) return jsonError(validation.error, 400);
+    const admin = await updateBotAdmin(validation.data);
+    return jsonOk({ ok: true, admin, effective: await getAdminChatIds() });
   } catch (error) {
     return handleApiError(error);
   }
@@ -49,9 +59,9 @@ export async function DELETE(req: Request) {
   try {
     if (!(await getAdminSession())) return jsonError("Belum login.", 401);
     const body = await readJson(req);
-    const chatId = str(body?.chatId, 30);
-    if (!chatId) return jsonError("Chat ID wajib diisi.", 400);
-    await prisma.botAdmin.delete({ where: { chatId } });
+    const identifier = str(body?.id, 60) || str(body?.chatId, 60) || str(body?.username, 60);
+    if (!identifier) return jsonError("Admin wajib dipilih.", 400);
+    await removeBotAdmin(identifier);
     return jsonOk({ ok: true, effective: await getAdminChatIds() });
   } catch (error) {
     return handleApiError(error);

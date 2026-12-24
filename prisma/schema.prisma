@@ -91,28 +91,57 @@ model PortfolioItem {
 }
 
 model BotPromo {
-  id        String   @id @default("default")
-  message   String
-  ctaUrl    String?
-  enabled   Boolean  @default(true)
-  updatedAt DateTime @updatedAt
+  id           String   @id @default("default")
+  message      String
+  ctaUrl       String?
+  instagramUrl String?
+  whatsapp     String?
+  enabled      Boolean  @default(true)
+  updatedAt    DateTime @updatedAt
+}
+
+model BotBroadcast {
+  id             String    @id @default(cuid())
+  title          String
+  message        String
+  ctaUrl         String?
+  scope          String    @default("all")
+  targetChatId   String?
+  targetThreadId Int?
+  enabled        Boolean   @default(true)
+  sentCount      Int       @default(0)
+  lastSentAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([updatedAt])
 }
 
 model BotAdmin {
-  chatId    String   @id
+  id        String   @id @default(cuid())
+  chatId    String?  @unique
+  username  String?  @unique
   label     String?
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model BotSubscriber {
-  chatId     String   @id
-  firstName  String?
-  username   String?
-  type       String   @default("private")
-  lastSeenAt DateTime @default(now())
-  createdAt  DateTime @default(now())
+  id              String   @id @default(cuid())
+  key             String   @unique
+  chatId          String
+  messageThreadId Int?
+  isTopic         Boolean  @default(false)
+  chatTitle       String?
+  firstName       String?
+  username        String?
+  type            String   @default("private")
+  lastSeenAt      DateTime @default(now())
+  createdAt       DateTime @default(now())
 
   @@index([lastSeenAt])
+  @@index([chatId])
+  @@index([isTopic])
 }
 
 model Service {

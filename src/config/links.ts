@@ -8,7 +8,7 @@ export const links = {
   homeFaq: "/#faq",
   consultation: "/#konsultasi",
   process: "/#alur",
-  instagram: `https://instagram.com/${site.instagram}`,
+  instagram: `https://www.instagram.com/${site.instagram}/`,
 } as const;
 
 export function getWhatsappLink(message: string): string | null {

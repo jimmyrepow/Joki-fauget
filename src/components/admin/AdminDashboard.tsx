@@ -69,7 +69,10 @@ export function AdminDashboard({ username }: { username: string }) {
     const botPayload = payloads[4] as AdminBotSettings;
     setBotSettings({
       promo: botPayload.promo,
+      broadcasts: botPayload.broadcasts,
+      subscribers: botPayload.subscribers,
       subscriberCount: botPayload.subscriberCount,
+      topicCount: botPayload.topicCount,
       admins: botPayload.admins,
       effectiveAdmins: botPayload.effectiveAdmins,
       status: botPayload.status,
@@ -126,7 +129,7 @@ export function AdminDashboard({ username }: { username: string }) {
               { label: "Testimoni", value: testimonials.length, note: `${testimonials.filter((t) => t.published).length} tayang` },
               { label: "Permintaan review", value: reviews.length, note: `${reviews.filter((r) => r.status === "PENDING" || r.status === "SENT").length} aktif` },
               { label: "Portfolio", value: items.length, note: `${items.filter((i) => i.active).length} tayang` },
-              { label: "Subscriber bot", value: botSettings?.subscriberCount ?? 0, note: botSettings?.status.tokenConfigured ? "Bot terhubung" : "Token belum diisi" },
+              { label: "Subscriber bot", value: botSettings?.subscriberCount ?? 0, note: `${botSettings?.topicCount ?? 0} topik grup · ${botSettings?.status.tokenConfigured ? "Bot terhubung" : "Token belum diisi"}` },
             ].map((card) => (
               <div key={card.label} className="card card-hover p-6">
                 <p className="text-[13px] font-semibold text-[#6a7687]">{card.label}</p>

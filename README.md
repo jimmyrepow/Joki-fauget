@@ -33,7 +33,7 @@ Website landing page + form konsultasi minimalis, panel admin untuk kelola Lead,
 - `npm run db:deploy` — jalankan migrasi di production.
 - `npm run db:studio` — buka Prisma Studio.
 
-Tabel utama: `Lead`, `Admin`, `Testimonial`, `ReviewRequest`, `PortfolioItem`, `BotPromo`, `BotAdmin`, `BotSubscriber`, `Service`, `Faq`.
+Tabel utama: `Lead`, `Admin`, `Testimonial`, `ReviewRequest`, `PortfolioItem`, `BotPromo`, `BotBroadcast`, `BotAdmin`, `BotSubscriber` (per topik grup), `Service`, `Faq`.
 `Lead` menyimpan `detail` + `source` saja (nama/kontak/kategori opsional & bukan lagi diisi form).
 
 > Catatan: password DB di connection string harus URL-encoded (`$` -> `%24`, `(` -> `%28`, `)` -> `%29`, `/` -> `%2F`).
@@ -46,7 +46,7 @@ Form konsultasi (`/#konsultasi`) POST ke `/api/consultation`:
 
 ## Panel Admin
 - Login: `/admin/login` (memakai tabel `Admin`, **tanpa Supabase Auth**; sesi cookie HttpOnly bertanda tangan HMAC).
-- Dashboard: `/admin` — Ringkasan, Lead, Testimoni, Review, Portfolio, Bot Telegram (promosi, siaran, & kelola admin Telegram).
+- Dashboard: `/admin` — Ringkasan, Lead, Testimoni, Review, Portfolio, Bot Telegram (promosi + tombol WhatsApp/Instagram, CRUD template broadcast per chat/topik grup, & CRUD admin Telegram berbasis database/username).
 - Upload gambar: `POST /api/admin/upload` → Supabase Storage bucket publik `uploads` (auto-create, maks 2 MB, JPG/PNG/WebP).
 - Testimoni bisa diunggah foto + diatur publikasi (`published`) + rating.
 - Review Request membuat token unik dan tautan publik `/review/<token>`; klien mengisi review + foto lewat `/api/review/upload`, lalu `Testimonial` dibuat otomatis & status menjadi `REPLIED`.

@@ -70,24 +70,144 @@ export function validatePortfolioInput(raw: Record<string, unknown>) {
   return { ok: true as const, data: { title, slug, category, description, image, featured, active, points } };
 }
 
+export function isTelegramSafeUrl(url: string): boolean {
+  if (!/^https?:\/\//i.test(url)) return false;
+  try {
+    const host = new URL(url).hostname;
+    return !["localhost", "127.0.0.1", "0.0.0.0", "::1"].includes(host);
+  } catch {
+    return false;
+  }
+}
+
+function validateCtaUrl(ctaUrl: string) {
+  if (!ctaUrl) return { ok: true as const, ctaUrl: null };
+  if (!/^https?:\/\//i.test(ctaUrl)) {
+    return { ok: false as const, error: "URL tombol harus diawali http:// atau https://." };
+  }
+  if (!isTelegramSafeUrl(ctaUrl)) {
+    return { ok: false as const, error: "URL localhost tidak bisa dipakai tombol Telegram. Gunakan domain publik atau Instagram." };
+  }
+  return { ok: true as const, ctaUrl };
+}
+
 export function validateBotPromoInput(raw: Record<string, unknown>) {
   const message = String(raw.message ?? "").trim().slice(0, 3000);
   const ctaUrl = String(raw.ctaUrl ?? "").trim().slice(0, 500);
+  const instagramUrlRaw = String(raw.instagramUrl ?? "").trim().slice(0, 500);
+  const whatsappRaw = String(raw.whatsapp ?? "").trim().slice(0, 30);
   const enabled = raw.enabled !== false;
 
   if (message.length < 10) return { ok: false as const, error: "Pesan promosi minimal 10 karakter." };
-  if (ctaUrl) {
-    if (!/^https?:\/\//i.test(ctaUrl)) {
-      return { ok: false as const, error: "URL tombol harus diawali http:// atau https://." };
-    }
-    try {
-      const host = new URL(ctaUrl).hostname;
-      if (["localhost", "127.0.0.1", "0.0.0.0", "::1"].includes(host)) {
-        return { ok: false as const, error: "URL localhost tidak bisa dipakai tombol Telegram. Gunakan domain publik atau Instagram." };
-      }
-    } catch {
-      return { ok: false as const, error: "URL tombol tidak valid." };
-    }
+  const urlCheck = validateCtaUrl(ctaUrl);
+  if (!urlCheck.ok) return urlCheck;
+  if (instagramUrlRaw && !isTelegramSafeUrl(instagramUrlRaw)) {
+    return { ok: false as const, error: "URL Instagram harus publik (http/https, bukan localhost)." };
   }
-  return { ok: true as const, data: { message, ctaUrl: ctaUrl || null, enabled } };
+  let whatsapp: string | null = null;
+  if (whatsappRaw) {
+    const digits = whatsappRaw.replace(/\D/g, "");
+    if (digits.length < 9 || digits.length > 15) {
+      return { ok: false as const, error: "Nomor WhatsApp harus 9–15 digit angka (contoh: 083186076296)." };
+    }
+    whatsapp = digits.startsWith("0")
+      ? `62${digits.slice(1)}`
+      : digits.startsWith("8")
+        ? `62${digits}`
+        : digits;
+  }
+  return {
+    ok: true as const,
+    data: {
+      message,
+      ctaUrl: urlCheck.ctaUrl,
+      instagramUrl: instagramUrlRaw || null,
+      whatsapp,
+      enabled,
+    },
+  };
+}
+
+export function validateBotAdminUpdateInput(raw: Record<string, unknown>) {
+  const id = String(raw.id ?? "").trim().slice(0, 60);
+  if (!id) return { ok: false as const, error: "ID admin wajib diisi." };
+  const hasChatId = raw.chatId !== undefined;
+  const hasUsername = raw.username !== undefined;
+  const chatIdRaw = String(raw.chatId ?? "").trim().replace(/^@/, "");
+  const usernameRaw = String(raw.username ?? "").trim().replace(/^@/, "").toLowerCase();
+  if (hasChatId && chatIdRaw && !/^\d{5,20}$/.test(chatIdRaw)) {
+    return { ok: false as const, error: "Chat ID harus 5–20 digit angka." };
+  }
+  if (hasUsername && usernameRaw && !/^[a-z0-9_]{4,32}$/.test(usernameRaw)) {
+    return { ok: false as const, error: "Username Telegram tidak valid." };
+  }
+  return {
+    ok: true as const,
+    data: {
+      id,
+      ...(hasChatId ? { chatId: chatIdRaw || null } : {}),
+      ...(hasUsername ? { username: usernameRaw || null } : {}),
+      ...(raw.label !== undefined ? { label: String(raw.label ?? "").trim().slice(0, 80) || null } : {}),
+    },
+  };
+}
+
+export function validateBotAdminInput(raw: Record<string, unknown>) {
+  const chatId = String(raw.chatId ?? "").trim().replace(/^@/, "");
+  const username = String(raw.username ?? "").trim().replace(/^@/, "").toLowerCase();
+  const label = String(raw.label ?? "").trim().slice(0, 80) || null;
+  const resolvedChatId = /^\d{5,20}$/.test(chatId) ? chatId : null;
+  const resolvedUsername = /^[a-z0-9_]{4,32}$/.test(username) ? username : null;
+
+  if (!resolvedChatId && !resolvedUsername && chatId) {
+    return { ok: false as const, error: "Chat ID harus 5–20 digit angka." };
+  }
+  if (!resolvedChatId && !resolvedUsername) {
+    return { ok: false as const, error: "Isi Chat ID atau username Telegram (contoh: @jimmyyran)." };
+  }
+  return {
+    ok: true as const,
+    data: { chatId: resolvedChatId, username: resolvedUsername, label },
+  };
+}
+
+export function validateBotBroadcastInput(raw: Record<string, unknown>) {
+  const title = String(raw.title ?? "").trim().slice(0, 80);
+  const message = String(raw.message ?? "").trim().slice(0, 3000);
+  const ctaUrl = String(raw.ctaUrl ?? "").trim().slice(0, 500);
+  const scope = String(raw.scope ?? "all").trim().toLowerCase();
+  const targetChatIdRaw = String(raw.targetChatId ?? "").trim().replace(/^@/, "");
+  const targetChatId = /^-?\d{5,20}$/.test(targetChatIdRaw) ? targetChatIdRaw : null;
+  const targetThreadIdRaw = raw.targetThreadId;
+  const targetThreadId = targetThreadIdRaw === null || targetThreadIdRaw === undefined || targetThreadIdRaw === ""
+    ? null
+    : Number(targetThreadIdRaw);
+  const enabled = raw.enabled !== false;
+
+  if (title.length < 2) return { ok: false as const, error: "Judul broadcast minimal 2 karakter." };
+  if (message.length < 10) return { ok: false as const, error: "Pesan broadcast minimal 10 karakter." };
+  if (!["all", "private", "topics", "chat", "topic"].includes(scope)) {
+    return { ok: false as const, error: "Target broadcast tidak valid." };
+  }
+  if ((scope === "chat" || scope === "topic") && !targetChatId) {
+    return { ok: false as const, error: "Target chat/group wajib diisi untuk scope ini." };
+  }
+  if (scope === "topic" && (!Number.isInteger(targetThreadId) || (targetThreadId ?? 0) <= 0)) {
+    return { ok: false as const, error: "Topic ID wajib berupa angka positif." };
+  }
+  const urlCheck = validateCtaUrl(ctaUrl);
+  if (!urlCheck.ok) return urlCheck;
+
+  return {
+    ok: true as const,
+    data: {
+      title,
+      message,
+      ctaUrl: urlCheck.ctaUrl,
+      scope,
+      targetChatId: scope === "chat" || scope === "topic" ? targetChatId : null,
+      targetThreadId: scope === "topic" ? targetThreadId : null,
+      enabled,
+    },
+  };
 }

@@ -1,7 +1,16 @@
 import { prisma } from "@/lib/prisma";
-import { DEFAULT_BOT_PROMO, getBotStatus } from "@/config/bot";
+import {
+  DEFAULT_BOT_PROMO,
+  DEFAULT_INSTAGRAM_URL,
+  DEFAULT_WHATSAPP,
+  buildWhatsAppUrl,
+  getBotStatus,
+  instagramHandleFromUrl,
+  resolveInstagramUrl,
+} from "@/config/bot";
 import { getAdminChatIds } from "@/lib/auth/telegram-admins";
 import { sendTelegramMessage, sendTelegramToAdmins } from "@/lib/services/telegram";
+import { isTelegramSafeUrl } from "@/lib/validation/admin";
 
 export async function getOrCreatePromo() {
   const existing = await prisma.botPromo.findUnique({ where: { id: "default" } });
@@ -9,82 +18,299 @@ export async function getOrCreatePromo() {
   return prisma.botPromo.upsert({
     where: { id: "default" },
     update: {},
-    create: { id: "default", message: DEFAULT_BOT_PROMO, ctaUrl: null, enabled: true },
-  });
-}
-
-const INSTAGRAM_URL = "https://instagram.com/joki.tugas.pdg";
-
-function isTelegramSafeUrl(url: string): boolean {
-  if (!/^https?:\/\//i.test(url)) return false;
-  try {
-    const parsed = new URL(url);
-    return !["localhost", "127.0.0.1", "0.0.0.0", "::1"].includes(parsed.hostname);
-  } catch {
-    return false;
-  }
-}
-
-export function getPromoButtonUrl(ctaUrl: string | null): string {
-  if (ctaUrl && isTelegramSafeUrl(ctaUrl)) return ctaUrl;
-  const siteUrl = getBotStatus().siteUrl;
-  if (siteUrl.startsWith("https://") && isTelegramSafeUrl(siteUrl)) return `${siteUrl}/#konsultasi`;
-  return INSTAGRAM_URL;
-}
-
-export async function getBotSettings() {
-  const [promo, subscriberCount, admins] = await Promise.all([
-    getOrCreatePromo(),
-    prisma.botSubscriber.count(),
-    prisma.botAdmin.findMany({ orderBy: { createdAt: "asc" } }),
-  ]);
-  return {
-    promo,
-    subscriberCount,
-    admins,
-    effectiveAdmins: await getAdminChatIds(),
-    status: { ...getBotStatus(), adminChatCount: (await getAdminChatIds()).length },
-  };
-}
-
-export async function addBotAdmin(chatId: string, label?: string) {
-  return prisma.botAdmin.upsert({
-    where: { chatId },
-    update: { label: label || undefined },
-    create: { chatId, label: label || null },
-  });
-}
-
-export async function removeBotAdmin(chatId: string) {
-  return prisma.botAdmin.delete({ where: { chatId } });
-}
-
-export async function sendPromoToChat(chatId: string, promoMessage = "", ctaUrl?: string | null) {
-  const promo = await getOrCreatePromo();
-  const url = getPromoButtonUrl(ctaUrl === undefined ? promo.ctaUrl : ctaUrl);
-  return sendTelegramMessage(promoMessage || promo.message, chatId, {
-    reply_markup: {
-      inline_keyboard: [[{ text: "💬 Konsultasi Sekarang", url }]],
+    create: {
+      id: "default",
+      message: DEFAULT_BOT_PROMO,
+      ctaUrl: null,
+      instagramUrl: DEFAULT_INSTAGRAM_URL,
+      whatsapp: DEFAULT_WHATSAPP,
+      enabled: true,
     },
   });
 }
 
-export async function broadcastPromo(): Promise<{ sent: number; failed: number }> {
-  const [promo, subscribers] = await Promise.all([
-    getOrCreatePromo(),
-    prisma.botSubscriber.findMany({ select: { chatId: true } }),
-  ]);
+type PromoChannels = {
+  ctaUrl?: string | null;
+  instagramUrl?: string | null;
+  whatsapp?: string | null;
+};
+
+export function getPromoButtonUrl(promo: PromoChannels): string {
+  const waUrl = buildWhatsAppUrl(promo.whatsapp || DEFAULT_WHATSAPP);
+  if (waUrl) return waUrl;
+  if (promo.ctaUrl && isTelegramSafeUrl(promo.ctaUrl)) return promo.ctaUrl;
+  return resolveInstagramUrl(promo.instagramUrl);
+}
+
+export function buildPromoKeyboard(promo: PromoChannels) {
+  const rows: { text: string; url: string }[][] = [];
+  const waUrl = buildWhatsAppUrl(promo.whatsapp || DEFAULT_WHATSAPP);
+  const instagramUrl = resolveInstagramUrl(promo.instagramUrl);
+  if (waUrl) rows.push([{ text: "💬 Chat WhatsApp Admin", url: waUrl }]);
+  const handle = instagramHandleFromUrl(instagramUrl);
+  rows.push([{ text: `📍 Instagram${handle ? ` ${handle}` : ""}`, url: instagramUrl }]);
+  const ctaUrl = promo.ctaUrl && isTelegramSafeUrl(promo.ctaUrl) ? promo.ctaUrl : null;
+  if (ctaUrl && ctaUrl !== waUrl && ctaUrl !== instagramUrl) {
+    rows.push([{ text: "🔗 Info Lengkap", url: ctaUrl }]);
+  }
+  return { inline_keyboard: rows };
+}
+
+export async function getBotSettings() {
+  await syncEnvAdminsToDatabase().catch(() => undefined);
+  const [promo, broadcasts, subscribers, subscriberCount, topicCount, admins, effectiveAdmins] =
+    await Promise.all([
+      getOrCreatePromo(),
+      prisma.botBroadcast.findMany({ orderBy: { updatedAt: "desc" }, take: 30 }),
+      prisma.botSubscriber.findMany({ orderBy: { lastSeenAt: "desc" }, take: 30 }),
+      prisma.botSubscriber.count(),
+      prisma.botSubscriber.count({ where: { isTopic: true } }),
+      prisma.botAdmin.findMany({ orderBy: { createdAt: "asc" } }),
+      getAdminChatIds(),
+    ]);
+  return {
+    promo,
+    broadcasts,
+    subscribers,
+    subscriberCount,
+    topicCount,
+    admins,
+    effectiveAdmins,
+    status: { ...getBotStatus(), adminChatCount: effectiveAdmins.length },
+  };
+}
+
+export async function resolveTelegramChatByUsername(username: string): Promise<string | null> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) return null;
+  const handle = username.trim().replace(/^@/, "");
+  if (!/^[a-zA-Z0-9_]{4,32}$/.test(handle)) return null;
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${token}/getChat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: `@${handle}` }),
+      cache: "no-store",
+    });
+    const data = (await response.json().catch(() => ({}))) as { ok?: boolean; result?: { id?: number | string } };
+    return data.ok && data.result?.id ? String(data.result.id) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function addBotAdmin(input: {
+  chatId?: string | null;
+  username?: string | null;
+  label?: string | null;
+}) {
+  const chatId = input.chatId?.trim() || null;
+  const username = input.username?.trim().replace(/^@/, "").toLowerCase() || null;
+  const label = input.label?.trim().slice(0, 80) || null;
+  const resolvedChatId = chatId || (username ? await resolveTelegramChatByUsername(username) : null);
+
+  if (resolvedChatId) {
+    const existing = await prisma.botAdmin.findFirst({
+      where: {
+        OR: [
+          { chatId: resolvedChatId },
+          ...(username ? [{ username }] : []),
+        ],
+      },
+    });
+    if (existing) {
+      return prisma.botAdmin.update({
+        where: { id: existing.id },
+        data: {
+          chatId: resolvedChatId,
+          username: username || existing.username,
+          label: label || existing.label,
+        },
+      });
+    }
+    return prisma.botAdmin.create({ data: { chatId: resolvedChatId, username, label } });
+  }
+
+  if (!username) throw new Error("Chat ID atau username wajib diisi.");
+  const existing = await prisma.botAdmin.findUnique({ where: { username } });
+  if (existing) {
+    return prisma.botAdmin.update({
+      where: { id: existing.id },
+      data: { label: label || existing.label },
+    });
+  }
+  return prisma.botAdmin.create({ data: { username, label } });
+}
+
+export async function removeBotAdmin(identifier: string) {
+  const clean = identifier.trim().replace(/^@/, "");
+  const existing = await prisma.botAdmin.findFirst({
+    where: {
+      OR: [
+        { id: clean },
+        ...(/^\d{5,20}$/.test(clean) ? [{ chatId: clean }] : []),
+        ...(/^[a-z0-9_]{4,32}$/i.test(clean) ? [{ username: clean.toLowerCase() }] : []),
+      ],
+    },
+  });
+  if (!existing) throw new Error("Admin tidak ditemukan.");
+  return prisma.botAdmin.delete({ where: { id: existing.id } });
+}
+
+export async function updateBotAdmin(input: {
+  id: string;
+  chatId?: string | null;
+  username?: string | null;
+  label?: string | null;
+}) {
+  const existing = await prisma.botAdmin.findUnique({ where: { id: input.id } });
+  if (!existing) throw new Error("Admin tidak ditemukan.");
+  const chatId = input.chatId === undefined ? existing.chatId : input.chatId?.trim() || null;
+  const usernameProvided = input.username !== undefined;
+  const username = usernameProvided
+    ? input.username?.trim().replace(/^@/, "").toLowerCase() || null
+    : existing.username;
+  const label = input.label === undefined ? existing.label : input.label?.trim().slice(0, 80) || null;
+  if (chatId && !/^\d{5,20}$/.test(chatId)) throw new Error("Chat ID harus 5–20 digit angka.");
+  if (username && !/^[a-z0-9_]{4,32}$/.test(username)) throw new Error("Username Telegram tidak valid.");
+  if (!chatId && !username) throw new Error("Isi Chat ID atau username Telegram.");
+  return prisma.botAdmin.update({
+    where: { id: existing.id },
+    data: { chatId, username, label },
+  });
+}
+
+export async function syncEnvAdminsToDatabase(): Promise<void> {
+  const envIds = (process.env.ADMIN_CHAT_IDS || process.env.TELEGRAM_CHAT_ID || "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter((id) => /^\d{5,20}$/.test(id));
+  for (const chatId of Array.from(new Set(envIds))) {
+    try {
+      await prisma.botAdmin.upsert({
+        where: { chatId },
+        update: {},
+        create: { chatId, label: "Admin dari ADMIN_CHAT_IDS" },
+      });
+    } catch {
+      // Abaikan konflik unik; chat ID sudah tersimpan dengan data lain.
+    }
+  }
+}
+
+export async function sendPromoToChat(
+  chatId: string,
+  promoMessage = "",
+  ctaUrl?: string | null,
+  messageThreadId?: number | null,
+) {
+  const promo = await getOrCreatePromo();
+  return sendTelegramMessage(promoMessage || promo.message, chatId, {
+    ...(messageThreadId && messageThreadId > 0 ? { message_thread_id: messageThreadId } : {}),
+    reply_markup: buildPromoKeyboard({
+      ctaUrl: ctaUrl === undefined ? promo.ctaUrl : ctaUrl,
+      instagramUrl: promo.instagramUrl,
+      whatsapp: promo.whatsapp,
+    }),
+  });
+}
+
+type BroadcastTarget = {
+  chatId: string;
+  messageThreadId: number | null;
+};
+
+export async function getBroadcastTargets(
+  scope: string = "all",
+  targetChatId: string | null = null,
+  targetThreadId: number | null = null,
+): Promise<BroadcastTarget[]> {
+  const where =
+    scope === "private"
+      ? { type: "private" }
+      : scope === "topics"
+        ? { isTopic: true }
+        : scope === "chat" && targetChatId
+          ? { chatId: targetChatId }
+          : scope === "topic" && targetChatId && targetThreadId
+            ? { chatId: targetChatId, messageThreadId: targetThreadId }
+            : {};
+  const rows = await prisma.botSubscriber.findMany({
+    where,
+    select: { chatId: true, messageThreadId: true, isTopic: true },
+  });
+  const seen = new Set<string>();
+  return rows
+    .map((row) => ({
+      chatId: row.chatId,
+      messageThreadId: row.isTopic ? row.messageThreadId : null,
+    }))
+    .filter((row) => {
+      const key = `${row.chatId}:${row.messageThreadId ?? 0}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+export async function broadcastPromo(broadcastId?: string): Promise<{
+  sent: number;
+  failed: number;
+  total: number;
+  title: string;
+}> {
+  const promo = await getOrCreatePromo();
+  let title = "Promosi /start";
+  let message = promo.message;
+  let ctaUrl = promo.ctaUrl;
+  const instagramUrl = promo.instagramUrl;
+  const whatsapp = promo.whatsapp;
+  let scope = "all";
+  let targetChatId: string | null = null;
+  let targetThreadId: number | null = null;
+
+  if (broadcastId) {
+    const template = await prisma.botBroadcast.findUnique({ where: { id: broadcastId } });
+    if (!template) throw new Error("Template broadcast tidak ditemukan.");
+    title = template.title;
+    message = template.message;
+    ctaUrl = template.ctaUrl;
+    scope = template.scope;
+    targetChatId = template.targetChatId;
+    targetThreadId = template.targetThreadId;
+  }
+
+  const targets = await getBroadcastTargets(scope, targetChatId, targetThreadId);
   let sent = 0;
   let failed = 0;
-  for (const subscriber of subscribers) {
-    const result = await sendPromoToChat(subscriber.chatId, promo.message, promo.ctaUrl);
+  for (const target of targets) {
+    const result = await sendTelegramMessage(message, target.chatId, {
+      ...(target.messageThreadId ? { message_thread_id: target.messageThreadId } : {}),
+      reply_markup: buildPromoKeyboard({ ctaUrl, instagramUrl, whatsapp }),
+    });
     if (result.ok) sent++;
     else failed++;
     await new Promise((resolve) => setTimeout(resolve, 60));
   }
-  return { sent, failed };
+
+  if (broadcastId) {
+    await prisma.botBroadcast.update({
+      where: { id: broadcastId },
+      data: { sentCount: { increment: sent }, lastSentAt: new Date() },
+    });
+  }
+  return { sent, failed, total: targets.length, title };
 }
 
-export async function notifyAdminBot(message: string) {
-  await sendTelegramToAdmins(message);
+export async function notifyAdminBot(message: string, messageThreadId?: number | null) {
+  const chatIds = await getAdminChatIds();
+  await Promise.all(
+    chatIds.map((chatId) =>
+      sendTelegramMessage(message, chatId, {
+        ...(messageThreadId && messageThreadId > 0 ? { message_thread_id: messageThreadId } : {}),
+      }).catch(() => undefined),
+    ),
+  );
 }
+
+export { sendTelegramToAdmins };

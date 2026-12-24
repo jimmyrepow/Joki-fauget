@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth/session";
+import { getAdminChatIds } from "@/lib/auth/telegram-admins";
 import { handleApiError, jsonError, jsonOk, readJson, str } from "@/lib/http/json";
 import { validateBotPromoInput } from "@/lib/validation/admin";
 import {
@@ -10,12 +11,6 @@ import {
 } from "@/lib/services/bot";
 
 export const dynamic = "force-dynamic";
-
-const adminChatIds = () =>
-  (process.env.ADMIN_CHAT_IDS || process.env.TELEGRAM_CHAT_ID || "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
 
 export async function GET() {
   try {
@@ -51,17 +46,30 @@ export async function POST(req: Request) {
     const body = await readJson(req);
     const action = str(body?.action, 30);
     if (action === "test") {
-      const chats = adminChatIds();
+      const chats = await getAdminChatIds();
       if (chats.length === 0) {
-        return jsonError("TELEGRAM_CHAT_ID / ADMIN_CHAT_IDS belum diisi.", 400);
+        return jsonError("Belum ada admin chat di database atau ADMIN_CHAT_IDS.", 400);
       }
       const promo = await getOrCreatePromo();
-      const results = await Promise.all(chats.map((chatId) => sendPromoToChat(chatId, promo.message, promo.ctaUrl)));
+      const results = await Promise.all(
+        chats.map((chatId) => sendPromoToChat(chatId, promo.message, promo.ctaUrl)),
+      );
       return jsonOk({ ok: true, sent: results.filter((r) => r.ok).length, total: chats.length });
     }
     if (action === "broadcast") {
-      const result = await broadcastPromo();
+      const broadcastId = str(body?.broadcastId, 60) || undefined;
+      const result = await broadcastPromo(broadcastId);
       return jsonOk({ ok: true, ...result });
+    }
+    if (action === "test_broadcast") {
+      const chatId = str(body?.chatId, 40);
+      const threadId = Number(body?.messageThreadId) || null;
+      const message = str(body?.message, 3000);
+      const ctaUrl = str(body?.ctaUrl, 500) || null;
+      const promo = await getOrCreatePromo();
+      if (!chatId) return jsonError("Chat ID tujuan wajib diisi.", 400);
+      const result = await sendPromoToChat(chatId, message || promo.message, ctaUrl || promo.ctaUrl, threadId);
+      return jsonOk({ ok: true, result });
     }
     return jsonError("Aksi tidak dikenal.", 400);
   } catch (error) {
