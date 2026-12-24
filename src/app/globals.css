@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #FFF5DF;
+  --bg-soft: #F7EBD2;
+  --surface: #FFFFFF;
+  --ink: #142746;
+  --muted: #5F6B7A;
+  --line: #D9CEBB;
+  --accent: #F27A35;
+  --accent-2: #FFC83D;
+}
+html { scroll-behavior: smooth; }
+body {
+  color: var(--ink);
+  background: var(--bg);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  overflow-x: hidden;
+}
+body::before {
+  content: "";
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(rgba(20,39,70,0.035) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+@layer components {
+  .container-shell { @apply mx-auto w-full max-w-[1180px] px-5 sm:px-6 lg:px-8; }
+  .section-label { @apply inline-flex items-center gap-3 text-[12px] font-bold tracking-[0.22em] text-[#B4470F] uppercase; }
+  .section-label::before { content:""; @apply inline-block h-[2px] w-8 rounded-full bg-[#F27A35]; }
+  .section-title { @apply font-display text-3xl sm:text-4xl lg:text-[44px] font-bold leading-[1.12] tracking-[-0.02em] text-brand-navy; }
+  .section-desc { @apply mt-4 max-w-2xl text-[16px] leading-7 text-[#4b5a70]; }
+  .btn-primary { @apply inline-flex items-center gap-2 rounded-full bg-[#F27A35] px-6 py-3 text-sm font-bold text-[#142746] shadow-[0_8px_20px_rgba(242,122,53,0.28)] transition hover:-translate-y-0.5 hover:bg-[#e86f2a] active:translate-y-0; }
+  .btn-outline { @apply inline-flex items-center gap-2 rounded-full border border-[#c9bca5] bg-transparent px-6 py-3 text-sm font-bold text-brand-navy transition hover:-translate-y-0.5 hover:border-brand-navy hover:bg-white/60; }
+  .card { @apply rounded-2xl border border-[var(--line)] bg-white/80 backdrop-blur-[2px] shadow-sm; }
+  .input { @apply w-full rounded-xl border border-[#d8ccb6] bg-[#fffaf0] px-4 py-3 text-[15px] text-brand-navy outline-none transition placeholder:text-[#8a93a1] focus:border-[#F27A35] focus:ring-4 focus:ring-[#F27A35]/10; }
+  .label { @apply mb-1.5 block text-sm font-semibold text-brand-navy; }
+}
