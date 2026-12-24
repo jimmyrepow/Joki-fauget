@@ -8,8 +8,15 @@ export const rootMetadata: Metadata = {
   openGraph: {
     title: `${site.name} — ${site.subtitle}`,
     description: site.description,
-    images: ["/og-image.png"],
+    images: [{ url: "/og-image.png", width: 1200, height: 628, alt: site.name }],
     type: "website",
   },
-  icons: { icon: "/favicon.svg", apple: "/apple-touch-icon.png" },
+  twitter: {
+    card: "summary_large_image",
+    images: ["/og-image.png"],
+  },
+  icons: {
+    icon: ["/favicon.png", "/favicon.svg"],
+    apple: "/apple-touch-icon.png",
+  },
 };

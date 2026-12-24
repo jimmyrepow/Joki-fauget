@@ -6,8 +6,6 @@ export const heroHighlights: Highlight[] = [
   { key: "Rapi", value: "Hasil siap pakai" },
 ];
 
-export const heroChartBars = [35, 55, 40, 75, 60, 90];
-
 export const processSteps: Step[] = [
   {
     num: "01",

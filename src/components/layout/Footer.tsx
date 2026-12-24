@@ -1,5 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
 import { FooterColumn } from "@/components/layout/FooterColumn";
+import { brandImages } from "@/config/images";
 import { links } from "@/config/links";
 import { footerContactLinks, footerExploreLinks } from "@/config/navigation";
 import { site } from "@/config/site";
@@ -9,9 +11,19 @@ export function Footer() {
     <footer className="bg-[#0D1B32] text-[#FFF5DF]">
       <div className="container-shell grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-4">
         <div>
-          <div className="font-display text-2xl font-bold">
-            {site.name}
-            <span className="text-[#F27A35]">.</span>
+          <div className="flex items-center gap-2.5">
+            <Image
+              src={brandImages.logo}
+              alt=""
+              width={40}
+              height={40}
+              loading="lazy"
+              className="h-10 w-10 flex-none object-contain"
+            />
+            <span className="font-display text-2xl font-bold">
+              {site.name}
+              <span className="text-[#F27A35]">.</span>
+            </span>
           </div>
           <p className="mt-1 text-[11px] font-semibold tracking-[0.18em] text-[#FFF5DF]/60 uppercase">
             {site.subtitle}

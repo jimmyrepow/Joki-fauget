@@ -1,6 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
 import { links } from "@/config/links";
-import { CheckIcon, ServiceIcon } from "@/components/ui/icons";
+import { serviceIconImages } from "@/config/images";
+import { CheckIcon } from "@/components/ui/icons";
 import type { ServiceItem } from "@/types/content";
 
 export function ServiceCard({
@@ -17,9 +19,14 @@ export function ServiceCard({
       }`}
     >
       <div className="flex items-start justify-between gap-3">
-        <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#F27A35]/12 text-[#d9651f]">
-          <ServiceIcon slug={service.slug} />
-        </span>
+        <Image
+          src={serviceIconImages[service.slug]}
+          alt=""
+          width={48}
+          height={48}
+          loading="lazy"
+          className="h-12 w-12 flex-none object-contain"
+        />
         <span className="font-display text-sm font-bold text-[#c9bca5]">{service.num}</span>
       </div>
       <h3 className="mt-5 font-display text-[22px] font-bold leading-tight text-brand-navy">
