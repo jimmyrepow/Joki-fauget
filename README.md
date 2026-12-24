@@ -33,7 +33,7 @@ Website landing page + form konsultasi yang tersimpan ke database Supabase Postg
 
 ## Form -> Database -> Telegram
 Form konsultasi (`/#konsultasi`) POST ke `/api/consultation`:
-1. Validasi server-side (nama, kontak, detail).
+1. Validasi server-side (detail kebutuhan minimal 10 karakter).
 2. Simpan ke tabel `Lead` (Supabase Postgres).
 3. Kirim notifikasi ke Telegram (jika bot dikonfigurasi).
 

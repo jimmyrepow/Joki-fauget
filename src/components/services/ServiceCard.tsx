@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getServiceConsultationHref } from "@/config/links";
+import { links } from "@/config/links";
 import { CheckIcon, ServiceIcon } from "@/components/ui/icons";
 import type { ServiceItem } from "@/types/content";
 
@@ -37,7 +37,7 @@ export function ServiceCard({
         ))}
       </ul>
       <Link
-        href={getServiceConsultationHref(service.value)}
+        href={links.consultation}
         className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#c45516] hover:gap-3 transition-all"
       >
         {service.cta} <span aria-hidden>→</span>

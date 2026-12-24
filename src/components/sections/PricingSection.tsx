@@ -1,4 +1,4 @@
-import { getServiceConsultationHref } from "@/config/links";
+import { links } from "@/config/links";
 import { pricingPlans } from "@/data/layanan";
 import { CheckIcon, InfoIcon } from "@/components/ui/icons";
 import { PageSection } from "@/components/ui/PageSection";
@@ -34,7 +34,7 @@ export function PricingSection() {
                 </li>
               ))}
             </ul>
-            <TextLink href={getServiceConsultationHref(plan.value)} className="mt-6">
+            <TextLink href={links.consultation} className="mt-6">
               Konsultasi
             </TextLink>
           </article>

@@ -1,5 +1,4 @@
 "use client";
-import { consultationCategories } from "@/config/consultation";
 import { getWhatsappLink, links } from "@/config/links";
 import { site } from "@/config/site";
 import { FormField } from "@/components/consultation/FormField";
@@ -23,75 +22,18 @@ export function ContactForm() {
         </span>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField id="name" label="Nama" required>
-          <input
-            id="name"
-            className="input"
-            value={form.name}
-            onChange={(event) => setField("name", event.target.value)}
-            placeholder="Nama Anda"
-            required
-          />
-        </FormField>
-
-        <FormField id="contact" label="Kontak" required>
-          <input
-            id="contact"
-            className="input"
-            value={form.contact}
-            onChange={(event) => setField("contact", event.target.value)}
-            placeholder="WA / Instagram / email"
-            required
-          />
-        </FormField>
-
-        <FormField id="category" label="Kategori" required>
-          <select
-            id="category"
-            className="input"
-            value={form.category}
-            onChange={(event) => setField("category", event.target.value)}
-          >
-            {consultationCategories.map((category) => (
-              <option key={category} value={category}>
-                {category === "Umum" ? "Umum / belum pasti" : category}
-              </option>
-            ))}
-          </select>
-        </FormField>
-
-        <FormField id="deadline" label="Tenggat waktu" optional>
-          <input
-            id="deadline"
-            className="input"
-            value={form.deadline}
-            onChange={(event) => setField("deadline", event.target.value)}
-            placeholder="Contoh: minggu depan"
-          />
-        </FormField>
-
-        <FormField id="budget" label="Estimasi budget" optional className="sm:col-span-2">
-          <input
-            id="budget"
-            className="input"
-            value={form.budget}
-            onChange={(event) => setField("budget", event.target.value)}
-            placeholder="Boleh dikosongkan"
-          />
-        </FormField>
-
-        <FormField id="detail" label="Detail kebutuhan" required className="sm:col-span-2">
-          <textarea
-            id="detail"
-            className="input min-h-[130px] resize-y"
-            value={form.detail}
-            onChange={(event) => setField("detail", event.target.value)}
-            placeholder="Contoh: butuh landing page untuk kafe, sudah ada logo dan menu."
-            required
-          />
-        </FormField>
-      </div>
+      <FormField id="detail" label="Detail kebutuhan" required>
+        <textarea
+          id="detail"
+          className="input min-h-[160px] resize-y"
+          value={form.detail}
+          onChange={(event) => setField("detail", event.target.value)}
+          placeholder="Contoh: butuh landing page untuk kafe, sudah ada logo dan menu."
+          required
+          minLength={10}
+          maxLength={4000}
+        />
+      </FormField>
 
       {status && <FormStatusMessage status={status} />}
 
@@ -125,7 +67,8 @@ export function ContactForm() {
         </a>
       </div>
       <p className="mt-3 text-[12px] leading-5 text-[#8a93a1]">
-        Dengan mengirim form, data Anda disimpan untuk keperluan tindak lanjut konsultasi.
+        Dengan mengirim form, detail kebutuhan Anda disimpan untuk keperluan tindak lanjut
+        konsultasi. Lanjutkan percakapan via WA / Instagram.
       </p>
     </form>
   );

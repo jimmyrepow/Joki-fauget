@@ -5,8 +5,7 @@ export function buildWhatsappConsultationMessage(form: ConsultationFormState): s
   return [
     `Halo ${site.name}, saya ingin konsultasi.`,
     "",
-    `Nama: ${form.name}`,
-    `Kategori: ${form.category}`,
-    `Detail: ${form.detail}`,
+    "Detail:",
+    form.detail,
   ].join("\n");
 }

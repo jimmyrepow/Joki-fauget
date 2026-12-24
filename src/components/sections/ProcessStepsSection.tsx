@@ -25,7 +25,7 @@ export function ProcessStepsSection() {
           <span className="font-display text-sm font-bold text-[#FFC83D]">Siap mulai?</span>
           <h3 className="mt-3 font-display text-xl font-bold">Mulai dari form</h3>
           <p className="mt-2 text-[15px] leading-7 text-[#FFF5DF]/75">
-            Isi form di bawah, kategori bisa dipilih langsung dari kartu layanan.
+            Tulis kebutuhan Anda di form di bawah, lalu lanjutkan via WA / Instagram.
           </p>
           <Link
             href={links.consultation}

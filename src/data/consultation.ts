@@ -5,7 +5,7 @@ export const consultationSectionCopy = {
     "Ceritakan kebutuhan Anda secara singkat. Kami bantu arahkan kategori dan langkah berikutnya. Permintaan akan tersimpan aman di database.",
   homePoints: [
     "Bisa konsultasi dulu, tanpa harus langsung memesan.",
-    "Respon lewat kontak yang Anda cantumkan.",
+    "Lanjutkan diskusi lewat WA / Instagram.",
     "Data dikirim terenkripsi melalui HTTPS.",
   ],
 } as const;

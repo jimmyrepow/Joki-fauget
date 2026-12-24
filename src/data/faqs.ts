@@ -3,11 +3,11 @@ import type { FaqItem } from "@/types/content";
 export const faqs: FaqItem[] = [
   {
     q: "Layanan apa saja yang tersedia?",
-    a: "Tersedia lima kategori: Bantuan Akademik, Website & Programming, Data Processing, Dokumen & Desain, serta Multimedia & Kreatif. Pilih kategori yang paling mendekati kebutuhan Anda, lalu jelaskan detailnya di form konsultasi.",
+    a: "Tersedia lima kategori: Bantuan Akademik, Website & Programming, Data Processing, Dokumen & Desain, serta Multimedia & Kreatif. Jelaskan kebutuhan Anda di form konsultasi, lalu kami bantu arahkan kategorinya.",
   },
   {
     q: "Bagaimana cara memesan?",
-    a: "Cukup isi form konsultasi dengan topik, detail, dan kontak yang bisa dihubungi. Setelah itu permintaan Anda tersimpan dan kami bisa menindaklanjuti melalui WhatsApp atau Instagram.",
+    a: "Cukup tulis detail kebutuhan di form konsultasi. Setelah itu lanjutkan percakapan melalui WhatsApp atau Instagram agar kami bisa menindaklanjuti.",
   },
   {
     q: "Bisa konsultasi dulu sebelum memesan?",

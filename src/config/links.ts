@@ -16,6 +16,3 @@ export function getWhatsappLink(message: string): string | null {
   return `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(message)}`;
 }
 
-export function getServiceConsultationHref(serviceValue: string): string {
-  return `/?service=${encodeURIComponent(serviceValue)}#konsultasi`;
-}

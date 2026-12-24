@@ -2,11 +2,6 @@ import type { TelegramNotificationResult } from "@/types/consultation";
 
 export type LeadNotification = {
   id: string;
-  name: string;
-  contact: string;
-  category: string;
-  deadline?: string | null;
-  budget?: string | null;
   detail: string;
 };
 
@@ -27,11 +22,6 @@ export function formatLeadMessage(lead: LeadNotification): string {
     "📩 LEAD BARU - Joki Fauget",
     "",
     `ID: ${lead.id}`,
-    `Nama: ${lead.name}`,
-    `Kontak: ${lead.contact}`,
-    `Kategori: ${lead.category}`,
-    `Deadline: ${lead.deadline || "-"}`,
-    `Budget: ${lead.budget || "-"}`,
     "",
     "Detail:",
     lead.detail,
