@@ -87,7 +87,7 @@ export type AdminBotBroadcast = {
   title: string;
   message: string;
   ctaUrl: string | null;
-  scope: "all" | "private" | "topics" | "chat" | "topic";
+  scope: "all" | "private" | "groups" | "topics" | "chat" | "topic";
   targetChatId: string | null;
   targetThreadId: number | null;
   enabled: boolean;
@@ -103,6 +103,7 @@ export type AdminBotSettings = {
   subscribers: AdminBotSubscriber[];
   subscriberCount: number;
   topicCount: number;
+  groupCount: number;
   admins: AdminBotAdmin[];
   effectiveAdmins: string[];
   status: {

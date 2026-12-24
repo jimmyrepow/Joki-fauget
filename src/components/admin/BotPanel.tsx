@@ -228,8 +228,9 @@ export function BotPanel({
   }
 
   const scopeLabel: Record<string, string> = {
-    all: "Semua chat & topik",
-    private: "Chat privat",
+    all: "Semua chat, grup & topik",
+    private: "Chat privat (DM)",
+    groups: "Grup biasa",
     topics: "Topik grup",
     chat: "Satu chat/group",
     topic: "Satu topik",
@@ -237,7 +238,7 @@ export function BotPanel({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-5">
         <div className="card p-5">
           <p className="text-[12px] font-semibold text-[#6a7687]">Token bot</p>
           <p className="mt-1 font-bold text-brand-navy">
@@ -249,8 +250,12 @@ export function BotPanel({
           <p className="mt-1 font-bold text-brand-navy">{settings.admins.length} akun</p>
         </div>
         <div className="card p-5">
-          <p className="text-[12px] font-semibold text-[#6a7687]">Subscriber</p>
+          <p className="text-[12px] font-semibold text-[#6a7687]">Target total</p>
           <p className="mt-1 font-bold text-brand-navy">{settings.subscriberCount} target</p>
+        </div>
+        <div className="card p-5">
+          <p className="text-[12px] font-semibold text-[#6a7687]">Grup biasa</p>
+          <p className="mt-1 font-bold text-brand-navy">{settings.groupCount} grup</p>
         </div>
         <div className="card p-5">
           <p className="text-[12px] font-semibold text-[#6a7687]">Topik grup</p>
@@ -375,10 +380,11 @@ export function BotPanel({
               value={broadcastForm.scope}
               onChange={(event) => setBroadcastForm({ ...broadcastForm, scope: event.target.value as AdminBotBroadcast["scope"] })}
             >
-              <option value="all">Semua chat & topik grup</option>
-              <option value="private">Hanya chat privat</option>
+              <option value="all">Semua chat, grup & topik grup</option>
+              <option value="private">Hanya chat privat (DM)</option>
+              <option value="groups">Hanya grup biasa (tanpa topik)</option>
               <option value="topics">Hanya topik grup</option>
-              <option value="chat">Satu chat/group</option>
+              <option value="chat">Satu chat/group (tanpa topik)</option>
               <option value="topic">Satu topik tertentu</option>
             </select>
           </div>
@@ -635,7 +641,7 @@ export function BotPanel({
             >
               <div>
                 <p className="font-semibold text-brand-navy">
-                  {sub.isTopic ? "🧵 " : "💬 "}
+                  {sub.isTopic ? "🧵 " : sub.type === "private" ? "💬 " : "👥 "}
                   {sub.chatTitle || sub.username || sub.firstName || sub.chatId}
                   {sub.isTopic && sub.messageThreadId ? ` · #${sub.messageThreadId}` : ""}
                 </p>

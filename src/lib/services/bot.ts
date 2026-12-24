@@ -3,10 +3,11 @@ import {
   DEFAULT_BOT_PROMO,
   DEFAULT_INSTAGRAM_URL,
   DEFAULT_WHATSAPP,
-  buildWhatsAppUrl,
   getBotStatus,
   instagramHandleFromUrl,
-  resolveInstagramUrl,
+  normalizeInstagramUrl,
+  normalizeWhatsapp,
+  whatsappLink,
 } from "@/config/bot";
 import { getAdminChatIds } from "@/lib/auth/telegram-admins";
 import { sendTelegramMessage, sendTelegramToAdmins } from "@/lib/services/telegram";
@@ -21,7 +22,7 @@ export async function getOrCreatePromo() {
     create: {
       id: "default",
       message: DEFAULT_BOT_PROMO,
-      ctaUrl: null,
+      ctaUrl: DEFAULT_INSTAGRAM_URL,
       instagramUrl: DEFAULT_INSTAGRAM_URL,
       whatsapp: DEFAULT_WHATSAPP,
       enabled: true,
@@ -36,35 +37,53 @@ type PromoChannels = {
 };
 
 export function getPromoButtonUrl(promo: PromoChannels): string {
-  const waUrl = buildWhatsAppUrl(promo.whatsapp || DEFAULT_WHATSAPP);
-  if (waUrl) return waUrl;
+  const wa = whatsappLink(promo.whatsapp || DEFAULT_WHATSAPP);
+  if (wa) return wa;
   if (promo.ctaUrl && isTelegramSafeUrl(promo.ctaUrl)) return promo.ctaUrl;
-  return resolveInstagramUrl(promo.instagramUrl);
+  return normalizeInstagramUrl(promo.instagramUrl);
 }
 
 export function buildPromoKeyboard(promo: PromoChannels) {
   const rows: { text: string; url: string }[][] = [];
-  const waUrl = buildWhatsAppUrl(promo.whatsapp || DEFAULT_WHATSAPP);
-  const instagramUrl = resolveInstagramUrl(promo.instagramUrl);
-  if (waUrl) rows.push([{ text: "💬 Chat WhatsApp Admin", url: waUrl }]);
-  const handle = instagramHandleFromUrl(instagramUrl);
-  rows.push([{ text: `📍 Instagram${handle ? ` ${handle}` : ""}`, url: instagramUrl }]);
+  const wa = whatsappLink(promo.whatsapp || DEFAULT_WHATSAPP);
+  const instagramUrl = normalizeInstagramUrl(promo.instagramUrl);
+  if (wa) rows.push([{ text: "💬 Chat WhatsApp Admin", url: wa }]);
+  rows.push([{ text: `📍 Instagram ${instagramHandleFromUrl(instagramUrl)}`, url: instagramUrl }]);
   const ctaUrl = promo.ctaUrl && isTelegramSafeUrl(promo.ctaUrl) ? promo.ctaUrl : null;
-  if (ctaUrl && ctaUrl !== waUrl && ctaUrl !== instagramUrl) {
+  if (ctaUrl && ctaUrl !== wa && ctaUrl !== instagramUrl) {
     rows.push([{ text: "🔗 Info Lengkap", url: ctaUrl }]);
   }
   return { inline_keyboard: rows };
 }
 
+export async function syncEnvAdminsToDatabase(): Promise<void> {
+  const envIds = (process.env.ADMIN_CHAT_IDS || process.env.TELEGRAM_CHAT_ID || "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter((id) => /^\d{5,20}$/.test(id));
+  for (const chatId of Array.from(new Set(envIds))) {
+    try {
+      await prisma.botAdmin.upsert({
+        where: { chatId },
+        update: {},
+        create: { chatId, label: "Admin dari ADMIN_CHAT_IDS (.env)" },
+      });
+    } catch {
+      // sudah ada / konflik unik - aman diabaikan
+    }
+  }
+}
+
 export async function getBotSettings() {
   await syncEnvAdminsToDatabase().catch(() => undefined);
-  const [promo, broadcasts, subscribers, subscriberCount, topicCount, admins, effectiveAdmins] =
+  const [promo, broadcasts, subscribers, subscriberCount, topicCount, groupCount, admins, effectiveAdmins] =
     await Promise.all([
       getOrCreatePromo(),
       prisma.botBroadcast.findMany({ orderBy: { updatedAt: "desc" }, take: 30 }),
       prisma.botSubscriber.findMany({ orderBy: { lastSeenAt: "desc" }, take: 30 }),
       prisma.botSubscriber.count(),
       prisma.botSubscriber.count({ where: { isTopic: true } }),
+      prisma.botSubscriber.count({ where: { isTopic: false, type: { in: ["group", "supergroup"] } } }),
       prisma.botAdmin.findMany({ orderBy: { createdAt: "asc" } }),
       getAdminChatIds(),
     ]);
@@ -74,6 +93,7 @@ export async function getBotSettings() {
     subscribers,
     subscriberCount,
     topicCount,
+    groupCount,
     admins,
     effectiveAdmins,
     status: { ...getBotStatus(), adminChatCount: effectiveAdmins.length },
@@ -111,21 +131,12 @@ export async function addBotAdmin(input: {
 
   if (resolvedChatId) {
     const existing = await prisma.botAdmin.findFirst({
-      where: {
-        OR: [
-          { chatId: resolvedChatId },
-          ...(username ? [{ username }] : []),
-        ],
-      },
+      where: { OR: [{ chatId: resolvedChatId }, ...(username ? [{ username }] : [])] },
     });
     if (existing) {
       return prisma.botAdmin.update({
         where: { id: existing.id },
-        data: {
-          chatId: resolvedChatId,
-          username: username || existing.username,
-          label: label || existing.label,
-        },
+        data: { chatId: resolvedChatId, username: username || existing.username, label: label || existing.label },
       });
     }
     return prisma.botAdmin.create({ data: { chatId: resolvedChatId, username, label } });
@@ -134,12 +145,40 @@ export async function addBotAdmin(input: {
   if (!username) throw new Error("Chat ID atau username wajib diisi.");
   const existing = await prisma.botAdmin.findUnique({ where: { username } });
   if (existing) {
-    return prisma.botAdmin.update({
-      where: { id: existing.id },
-      data: { label: label || existing.label },
-    });
+    return prisma.botAdmin.update({ where: { id: existing.id }, data: { label: label || existing.label } });
   }
   return prisma.botAdmin.create({ data: { username, label } });
+}
+
+export async function updateBotAdmin(input: {
+  id: string;
+  chatId?: string | null;
+  username?: string | null;
+  label?: string | null;
+}) {
+  const existing = await prisma.botAdmin.findUnique({ where: { id: input.id } });
+  if (!existing) throw new Error("Admin tidak ditemukan.");
+  const chatId = input.chatId === undefined ? existing.chatId : input.chatId?.trim() || null;
+  const username = input.username === undefined
+    ? existing.username
+    : input.username?.trim().replace(/^@/, "").toLowerCase() || null;
+  const label = input.label === undefined ? existing.label : input.label?.trim().slice(0, 80) || null;
+  if (chatId && !/^\d{5,20}$/.test(chatId)) throw new Error("Chat ID harus 5–20 digit angka.");
+  if (username && !/^[a-z0-9_]{4,32}$/.test(username)) throw new Error("Username Telegram tidak valid.");
+  if (!chatId && !username) throw new Error("Isi Chat ID atau username Telegram.");
+
+  if (chatId && chatId !== existing.chatId) {
+    const conflict = await prisma.botAdmin.findFirst({ where: { chatId, id: { not: existing.id } } });
+    if (conflict) throw new Error("Chat ID sudah dipakai admin lain.");
+  }
+  if (username && username !== existing.username) {
+    const conflict = await prisma.botAdmin.findFirst({ where: { username, id: { not: existing.id } } });
+    if (conflict) throw new Error("Username sudah dipakai admin lain.");
+  }
+  return prisma.botAdmin.update({
+    where: { id: existing.id },
+    data: { chatId, username, label },
+  });
 }
 
 export async function removeBotAdmin(identifier: string) {
@@ -155,47 +194,6 @@ export async function removeBotAdmin(identifier: string) {
   });
   if (!existing) throw new Error("Admin tidak ditemukan.");
   return prisma.botAdmin.delete({ where: { id: existing.id } });
-}
-
-export async function updateBotAdmin(input: {
-  id: string;
-  chatId?: string | null;
-  username?: string | null;
-  label?: string | null;
-}) {
-  const existing = await prisma.botAdmin.findUnique({ where: { id: input.id } });
-  if (!existing) throw new Error("Admin tidak ditemukan.");
-  const chatId = input.chatId === undefined ? existing.chatId : input.chatId?.trim() || null;
-  const usernameProvided = input.username !== undefined;
-  const username = usernameProvided
-    ? input.username?.trim().replace(/^@/, "").toLowerCase() || null
-    : existing.username;
-  const label = input.label === undefined ? existing.label : input.label?.trim().slice(0, 80) || null;
-  if (chatId && !/^\d{5,20}$/.test(chatId)) throw new Error("Chat ID harus 5–20 digit angka.");
-  if (username && !/^[a-z0-9_]{4,32}$/.test(username)) throw new Error("Username Telegram tidak valid.");
-  if (!chatId && !username) throw new Error("Isi Chat ID atau username Telegram.");
-  return prisma.botAdmin.update({
-    where: { id: existing.id },
-    data: { chatId, username, label },
-  });
-}
-
-export async function syncEnvAdminsToDatabase(): Promise<void> {
-  const envIds = (process.env.ADMIN_CHAT_IDS || process.env.TELEGRAM_CHAT_ID || "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter((id) => /^\d{5,20}$/.test(id));
-  for (const chatId of Array.from(new Set(envIds))) {
-    try {
-      await prisma.botAdmin.upsert({
-        where: { chatId },
-        update: {},
-        create: { chatId, label: "Admin dari ADMIN_CHAT_IDS" },
-      });
-    } catch {
-      // Abaikan konflik unik; chat ID sudah tersimpan dengan data lain.
-    }
-  }
 }
 
 export async function sendPromoToChat(
@@ -227,7 +225,7 @@ export async function getBroadcastTargets(
 ): Promise<BroadcastTarget[]> {
   const where =
     scope === "private"
-      ? { type: "private" }
+      ? { isTopic: false }
       : scope === "topics"
         ? { isTopic: true }
         : scope === "chat" && targetChatId
@@ -263,8 +261,6 @@ export async function broadcastPromo(broadcastId?: string): Promise<{
   let title = "Promosi /start";
   let message = promo.message;
   let ctaUrl = promo.ctaUrl;
-  const instagramUrl = promo.instagramUrl;
-  const whatsapp = promo.whatsapp;
   let scope = "all";
   let targetChatId: string | null = null;
   let targetThreadId: number | null = null;
@@ -286,7 +282,11 @@ export async function broadcastPromo(broadcastId?: string): Promise<{
   for (const target of targets) {
     const result = await sendTelegramMessage(message, target.chatId, {
       ...(target.messageThreadId ? { message_thread_id: target.messageThreadId } : {}),
-      reply_markup: buildPromoKeyboard({ ctaUrl, instagramUrl, whatsapp }),
+      reply_markup: buildPromoKeyboard({
+        ctaUrl,
+        instagramUrl: promo.instagramUrl,
+        whatsapp: promo.whatsapp,
+      }),
     });
     if (result.ok) sent++;
     else failed++;

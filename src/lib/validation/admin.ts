@@ -186,7 +186,7 @@ export function validateBotBroadcastInput(raw: Record<string, unknown>) {
 
   if (title.length < 2) return { ok: false as const, error: "Judul broadcast minimal 2 karakter." };
   if (message.length < 10) return { ok: false as const, error: "Pesan broadcast minimal 10 karakter." };
-  if (!["all", "private", "topics", "chat", "topic"].includes(scope)) {
+  if (!["all", "private", "groups", "topics", "chat", "topic"].includes(scope)) {
     return { ok: false as const, error: "Target broadcast tidak valid." };
   }
   if ((scope === "chat" || scope === "topic") && !targetChatId) {

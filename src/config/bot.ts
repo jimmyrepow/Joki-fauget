@@ -1,6 +1,47 @@
 export const DEFAULT_INSTAGRAM_URL = "https://www.instagram.com/jokii.tugas.pdg/";
 export const DEFAULT_WHATSAPP = "083186076296";
 
+export function normalizeInstagramUrl(value?: string | null): string {
+  const raw = String(value ?? "").trim();
+  if (!raw) return DEFAULT_INSTAGRAM_URL;
+  const withProtocol = /^https?:\/\//i.test(raw) ? raw : `https://www.instagram.com/${raw.replace(/^@/, "").replace(/^instagram\.com\//i, "")}/`;
+  try {
+    const url = new URL(withProtocol);
+    if (!/instagram\.com$/i.test(url.hostname) && !/\.instagram\.com$/i.test(url.hostname)) {
+      return DEFAULT_INSTAGRAM_URL;
+    }
+    url.protocol = "https:";
+    if (!url.pathname.endsWith("/")) url.pathname += "/";
+    return url.toString();
+  } catch {
+    return DEFAULT_INSTAGRAM_URL;
+  }
+}
+
+export function instagramHandleFromUrl(url?: string | null): string {
+  try {
+    const parsed = new URL(normalizeInstagramUrl(url));
+    const part = parsed.pathname.split("/").filter(Boolean)[0];
+    return part ? `@${part}` : "@jokii.tugas.pdg";
+  } catch {
+    return "@jokii.tugas.pdg";
+  }
+}
+
+export function normalizeWhatsapp(value?: string | null): string {
+  const digits = String(value ?? "").replace(/[^\d]/g, "");
+  if (!digits) return DEFAULT_WHATSAPP;
+  if (digits.startsWith("62")) return `0${digits.slice(2)}`;
+  if (digits.startsWith("0")) return digits;
+  return `0${digits}`;
+}
+
+export function whatsappLink(value?: string | null): string {
+  const digits = normalizeWhatsapp(value).replace(/[^\d]/g, "");
+  const wa = digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
+  return `https://wa.me/${wa}`;
+}
+
 export const DEFAULT_BOT_PROMO = [
   "🎓 JOKI TUGAS MURAH DAN BERKUALITAS - Tugas beres, hati tenang, harga ramah, dan nilai aman 💯",
   "",
@@ -31,7 +72,7 @@ export const DEFAULT_BOT_PROMO = [
   "• Privasi aman",
   "",
   "📞 Info Lebih Lanjut :",
-  "WhatsApp : wa.me/6283186076296",
+  `WhatsApp : ${whatsappLink(DEFAULT_WHATSAPP).replace("https://", "")}`,
   `Instagram : ${DEFAULT_INSTAGRAM_URL}`,
   "Channel Telegram :",
   "t.me/jokitugasmurahdanberkualitas",
@@ -45,57 +86,24 @@ export const DEFAULT_BOT_PROMO = [
   "🕖 OPEN : 07.00 - 23.00 🕚",
 ].join("\n");
 
-export function isPublicHttpUrl(value?: string | null): boolean {
-  const url = String(value ?? "").trim();
-  if (!/^https?:\/\//i.test(url)) return false;
-  try {
-    const host = new URL(url).hostname.toLowerCase();
-    return !["localhost", "127.0.0.1", "0.0.0.0", "::1"].includes(host);
-  } catch {
-    return false;
-  }
-}
+export type BotStatus = {
+  tokenConfigured: boolean;
+  chatIdConfigured: boolean;
+  adminChatCount: number;
+  siteUrl: string;
+};
 
-export function resolveInstagramUrl(value?: string | null): string {
-  const url = String(value ?? "").trim();
-  return isPublicHttpUrl(url) ? url : DEFAULT_INSTAGRAM_URL;
-}
-
-export function normalizeWhatsAppNumber(value?: string | null): string | null {
-  const digits = String(value ?? "").replace(/\D/g, "");
-  if (!digits) return null;
-  if (digits.startsWith("0")) return `62${digits.slice(1)}`;
-  if (digits.startsWith("62")) return digits;
-  if (digits.startsWith("8")) return `62${digits}`;
-  return digits.length >= 8 && digits.length <= 15 ? digits : null;
-}
-
-export function buildWhatsAppUrl(value?: string | null): string | null {
-  const phone = normalizeWhatsAppNumber(value || DEFAULT_WHATSAPP);
-  return phone ? `https://wa.me/${phone}` : null;
-}
-
-export function instagramHandleFromUrl(url?: string | null): string {
-  try {
-    const path = new URL(resolveInstagramUrl(url)).pathname.replace(/\/+$/, "");
-    const handle = path.split("/").filter(Boolean)[0];
-    return handle ? `@${handle}` : "";
-  } catch {
-    return "";
-  }
-}
-
-export function getBotStatus() {
-  const token = Boolean(process.env.TELEGRAM_BOT_TOKEN);
+export function getBotStatus(): BotStatus {
+  const token = process.env.TELEGRAM_BOT_TOKEN || "";
   const chatId = process.env.TELEGRAM_CHAT_ID || "";
   const adminChatIds = (process.env.ADMIN_CHAT_IDS || chatId)
     .split(",")
     .map((id) => id.trim())
     .filter(Boolean);
   return {
-    tokenConfigured: token,
-    chatIdConfigured: Boolean(chatId),
+    tokenConfigured: token.length > 10,
+    chatIdConfigured: chatId.length > 3,
     adminChatCount: adminChatIds.length,
-    siteUrl: (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, ""),
+    siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
   };
 }

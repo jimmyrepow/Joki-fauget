@@ -61,8 +61,14 @@ const DEFAULT_PROMO = [
   "🕖 OPEN : 07.00 - 23.00 🕚",
 ].join("\n");
 
-if (!TOKEN || !SUPABASE_URL || !SERVICE_KEY) {
-  console.error("Tambahkan TELEGRAM_BOT_TOKEN, SUPABASE_URL, dan SUPABASE_SECRET_KEY ke .env");
+const missingConfig = [
+  !TOKEN && "TELEGRAM_BOT_TOKEN",
+  !SUPABASE_URL && "SUPABASE_URL atau NEXT_PUBLIC_SUPABASE_URL",
+  !SERVICE_KEY && "SUPABASE_SERVICE_ROLE_KEY atau SUPABASE_SECRET_KEY",
+].filter(Boolean);
+
+if (missingConfig.length) {
+  console.error(`Konfigurasi bot belum lengkap di .env: ${missingConfig.join(", ")}`);
   process.exit(1);
 }
 
@@ -216,16 +222,32 @@ async function registerSubscriber(ctx) {
     type: ctx.chat.type || "private",
     lastSeenAt: new Date().toISOString(),
   };
-  const { data: existing } = await supabase.from("BotSubscriber").select("id").eq("key", key).maybeSingle();
-  if (existing) {
-    await supabase.from("BotSubscriber").update(payload).eq("key", key);
+  const { data: existing, error: selectError } = await supabase
+    .from("BotSubscriber")
+    .select("id")
+    .eq("key", key)
+    .maybeSingle();
+  if (!selectError && existing) {
+    const { error } = await supabase.from("BotSubscriber").update(payload).eq("key", key);
+    if (error) console.error("registerSubscriber update error:", error.message);
     return;
   }
-  await supabase.from("BotSubscriber").insert({
+  const { error: insertError } = await supabase.from("BotSubscriber").insert({
     id: `sub_${randomBytes(8).toString("hex")}`,
     key,
     ...payload,
   });
+  if (insertError) {
+    // Balapan dua update untuk key yang sama: coba update sekali lagi.
+    const { error: retryError } = await supabase.from("BotSubscriber").update(payload).eq("key", key);
+    if (retryError) console.error("registerSubscriber insert error:", insertError.message);
+  }
+}
+
+async function removeSubscriberChat(chatId) {
+  if (!chatId) return;
+  const { error } = await supabase.from("BotSubscriber").delete().eq("chatId", String(chatId));
+  if (error) console.error("removeSubscriberChat error:", error.message);
 }
 
 async function getAdminChatIds() {
@@ -271,16 +293,20 @@ async function syncEnvAdmins() {
 
 async function isAdmin(ctx) {
   const username = normalizeHandle(ctx.from?.username);
-  const chatId = ctx.chatId;
-  if (ALLOWED_CHATS.includes(chatId)) {
-    await bindAdminIdentity(chatId, username);
+  const chatId = String(ctx.chatId || "");
+  const userId = ctx.from?.id ? String(ctx.from.id) : null;
+  const candidateIds = Array.from(new Set([chatId, userId].filter(Boolean)));
+  if (candidateIds.some((id) => ALLOWED_CHATS.includes(id))) {
+    for (const id of candidateIds) await bindAdminIdentity(id, username);
     return true;
   }
 
-  const { data: byChat } = await supabase.from("BotAdmin").select("id, chatId, username").eq("chatId", chatId).limit(1);
-  if (byChat?.length) {
-    await bindAdminIdentity(chatId, username);
-    return true;
+  for (const id of candidateIds) {
+    const { data: byChat } = await supabase.from("BotAdmin").select("id, chatId, username").eq("chatId", id).limit(1);
+    if (byChat?.length) {
+      await bindAdminIdentity(id, username);
+      return true;
+    }
   }
 
   if (username) {
@@ -291,7 +317,8 @@ async function isAdmin(ctx) {
       .limit(1);
     if (byUsername?.length) {
       if (!byUsername[0].chatId) {
-        await supabase.from("BotAdmin").update({ chatId, updatedAt: new Date().toISOString() }).eq("id", byUsername[0].id);
+        const bindId = userId || chatId;
+        await supabase.from("BotAdmin").update({ chatId: bindId, updatedAt: new Date().toISOString() }).eq("id", byUsername[0].id);
       }
       return true;
     }
@@ -398,6 +425,8 @@ async function showScreen(ctx, messageId, text, keyboard) {
 }
 
 async function setReplyKeyboard(ctx, admin) {
+  // Reply keyboard hanya dikirim di chat privat agar grup/topik tidak penuh tombol.
+  if (ctx.chat?.type && ctx.chat.type !== "private") return;
   const key = `${ctx.key}:${admin ? "admin" : "public"}`;
   if (keyboardSent.has(key)) return;
   await send(
@@ -426,8 +455,16 @@ async function sendPromo(ctx, promoOverride = null) {
 
 async function handleStart(ctx) {
   await registerSubscriber(ctx);
+  const admin = await isAdmin(ctx);
   await sendPromo(ctx);
-  await setReplyKeyboard(ctx, await isAdmin(ctx));
+  if (admin) {
+    await send(ctx, "🛠 Anda terdaftar sebagai admin bot. Buka panel tombol di bawah.", {
+      reply_markup: {
+        inline_keyboard: [[{ text: "📊 Buka Menu Admin", callback_data: "m:home" }]],
+      },
+    }).catch(() => undefined);
+  }
+  await setReplyKeyboard(ctx, admin);
 }
 
 async function handleMenu(ctx, messageId = null) {
@@ -687,13 +724,37 @@ async function handlePromosi(ctx, argsText, messageId = null) {
   await send(ctx, "✅ Pesan promosi /start diperbarui.", { reply_markup: menuKeyboard() });
 }
 
+const SCOPE_LABELS = {
+  all: "Semua chat, grup & topik",
+  private: "Hanya chat privat",
+  groups: "Hanya grup biasa",
+  topics: "Hanya topik grup",
+  chat: "Satu chat/group",
+  topic: "Satu topik tertentu",
+};
+
 async function getTargets(scope, targetChatId = null, targetThreadId = null) {
-  let query = supabase.from("BotSubscriber").select("chatId, messageThreadId, isTopic, type");
-  if (scope === "private") query = query.eq("type", "private");
-  if (scope === "topics") query = query.eq("isTopic", true);
-  if (scope === "chat" && targetChatId) query = query.eq("chatId", targetChatId);
+  // Target manual tetap bisa dikirim walau chat/topik belum tercatat di BotSubscriber.
+  if (scope === "chat" && targetChatId) {
+    const id = String(targetChatId).trim();
+    if (!/^-?\d{5,20}$/.test(id)) return [];
+    return [{ chatId: id, threadId: null, type: id.startsWith("-") ? "supergroup" : "private", label: id }];
+  }
   if (scope === "topic" && targetChatId && targetThreadId) {
-    query = query.eq("chatId", targetChatId).eq("messageThreadId", Number(targetThreadId));
+    const id = String(targetChatId).trim();
+    const thread = Number(targetThreadId);
+    if (!/^-?\d{5,20}$/.test(id) || !Number.isInteger(thread) || thread <= 0) return [];
+    return [{ chatId: id, threadId: thread, type: "supergroup", label: `${id}#${thread}` }];
+  }
+  let query = supabase
+    .from("BotSubscriber")
+    .select("chatId, messageThreadId, isTopic, type, chatTitle, firstName, username");
+  if (scope === "private") query = query.eq("type", "private");
+  if (scope === "groups") query = query.in("type", ["group", "supergroup"]).eq("isTopic", false);
+  if (scope === "topics") query = query.eq("isTopic", true);
+  if (scope === "chat" && targetChatId) query = query.eq("chatId", targetChatId).eq("isTopic", false);
+  if (scope === "topic" && targetChatId && targetThreadId) {
+    query = query.eq("chatId", targetChatId).eq("isTopic", true).eq("messageThreadId", Number(targetThreadId));
   }
   const { data, error } = await query;
   if (error) throw error;
@@ -702,8 +763,12 @@ async function getTargets(scope, targetChatId = null, targetThreadId = null) {
     .map((row) => ({
       chatId: String(row.chatId),
       threadId: row.isTopic && row.messageThreadId ? Number(row.messageThreadId) : null,
+      type: row.type || "private",
+      label: row.chatTitle || row.username || row.firstName || String(row.chatId),
     }))
     .filter((row) => {
+      // Chat privat harus positif; grup/supergroup selalu negatif.
+      if (row.threadId && !row.chatId.startsWith("-")) return false;
       const key = scopeKey(row.chatId, row.threadId);
       if (seen.has(key)) return false;
       seen.add(key);
@@ -712,7 +777,18 @@ async function getTargets(scope, targetChatId = null, targetThreadId = null) {
 }
 
 async function broadcastPromoNow(ctx, template, messageId = null) {
-  const promo = template || (await getPromo());
+  const basePromo = await getPromo();
+  const promo = template
+    ? {
+        ...basePromo,
+        ...template,
+        message: template.message || basePromo.message,
+        ctaUrl: template.ctaUrl || null,
+        instagramUrl: basePromo.instagramUrl || DEFAULT_INSTAGRAM_URL,
+        whatsapp: basePromo.whatsapp || DEFAULT_WHATSAPP,
+        enabled: true,
+      }
+    : basePromo;
   const scope = template?.scope || "all";
   const targets = await getTargets(
     scope,
@@ -721,15 +797,22 @@ async function broadcastPromoNow(ctx, template, messageId = null) {
   );
   let sent = 0;
   let failed = 0;
+  const errors = [];
   for (const target of targets) {
     try {
-      await sendPromo(
-        makeContext({ id: Number(target.chatId), message_thread_id: target.threadId, is_topic_message: Boolean(target.threadId) }),
-        promo,
+      const targetCtx = makeContext(
+        { id: Number(target.chatId), message_thread_id: target.threadId, is_topic_message: Boolean(target.threadId) },
+        null,
+        target.threadId,
       );
+      // Pastikan threadId tetap terkirim walau chat object tidak punya message_thread_id.
+      targetCtx.threadId = target.threadId;
+      await sendPromo(targetCtx, promo);
       sent++;
-    } catch {
+    } catch (error) {
       failed++;
+      if (errors.length < 5) errors.push(`${target.chatId}${target.threadId ? `#${target.threadId}` : ""}: ${error.message}`);
+      console.error(`Broadcast gagal ke ${target.chatId}${target.threadId ? `#${target.threadId}` : ""}:`, error.message);
     }
     await new Promise((resolve) => setTimeout(resolve, 60));
   }
@@ -741,19 +824,19 @@ async function broadcastPromoNow(ctx, template, messageId = null) {
   return showScreen(
     ctx,
     messageId,
-    `📤 Siaran "${promo.title || "Promosi /start"}" selesai:\n• ${sent} berhasil\n• ${failed} gagal\n• ${targets.length} target (${scope})`,
+    [
+      `📤 Siaran "${promo.title || "Promosi /start"}" selesai:`,
+      `• ${sent} berhasil`,
+      `• ${failed} gagal`,
+      `• ${targets.length} target (${SCOPE_LABELS[scope] || scope})`,
+      ...(errors.length ? ["", "Detail gagal:", ...errors.map((line) => `• ${line}`)] : []),
+    ].join("\n"),
     backKeyboard(false),
   );
 }
 
 function broadcastEditorKeyboard(state) {
-  const scopeLabel = {
-    all: "Semua chat & topik",
-    private: "Hanya chat privat",
-    topics: "Hanya topik grup",
-    chat: "Satu chat/group",
-    topic: "Satu topik tertentu",
-  }[state.scope] || state.scope;
+  const scopeLabel = SCOPE_LABELS[state.scope] || state.scope;
   return {
     inline_keyboard: [
       [{ text: `🎯 Target: ${scopeLabel}`, callback_data: "b:scope_menu" }],
@@ -777,7 +860,7 @@ function broadcastEditorText(state) {
     `📣 ${state.id ? "Edit" : "Buat"} Template Broadcast`,
     "",
     `Judul: ${state.title || "(belum diisi)"}`,
-    `Target: ${state.scope}${state.targetChatId ? ` · chat ${state.targetChatId}` : ""}${state.targetThreadId ? ` · topic ${state.targetThreadId}` : ""}`,
+    `Target: ${SCOPE_LABELS[state.scope] || state.scope}${state.targetChatId ? ` · chat ${state.targetChatId}` : ""}${state.targetThreadId ? ` · topic ${state.targetThreadId}` : ""}`,
     `CTA: ${state.ctaUrl || "(default)"}`,
     "",
     "Pesan:",
@@ -817,16 +900,30 @@ async function handleBroadcastHome(ctx, messageId = null, notice = "") {
 }
 
 async function handleTopicsHome(ctx, messageId = null) {
-  const [topics, privates] = await Promise.all([getTargets("topics"), getTargets("private")]);
+  const [topics, privates, groups] = await Promise.all([
+    getTargets("topics"),
+    getTargets("private"),
+    getTargets("groups"),
+  ]);
   const { data: rows } = await supabase
     .from("BotSubscriber")
-    .select("chatId, messageThreadId, isTopic, chatTitle, firstName, username, lastSeenAt")
+    .select("chatId, messageThreadId, isTopic, type, chatTitle, firstName, username, lastSeenAt")
     .order("lastSeenAt", { ascending: false })
-    .limit(20);
-  const buttons = (rows || []).slice(0, 8).map((row) => {
-    const label = row.isTopic
-      ? `🧵 ${String(row.chatTitle || "Group").slice(0, 18)} #${row.messageThreadId}`
-      : `💬 ${String(row.username || row.firstName || row.chatId).slice(0, 22)}`;
+    .limit(40);
+  const list = (rows || []).filter((row) => {
+    if (row.isTopic) return Boolean(row.messageThreadId) && String(row.chatId).startsWith("-");
+    if (row.type === "private") return String(row.chatId).startsWith("-") === false;
+    return row.type === "group" || row.type === "supergroup";
+  });
+  const buttons = list.slice(0, 10).map((row) => {
+    let label;
+    if (row.isTopic) {
+      label = `🧵 ${String(row.chatTitle || "Grup").slice(0, 16)} #${row.messageThreadId}`;
+    } else if (row.type === "private") {
+      label = `💬 ${String(row.username ? `@${row.username}` : row.firstName || row.chatId).slice(0, 20)}`;
+    } else {
+      label = `👥 ${String(row.chatTitle || row.chatId).slice(0, 20)}`;
+    }
     return [{ text: label, callback_data: row.isTopic ? `btopic:${row.chatId}:${row.messageThreadId}` : `bchat:${row.chatId}` }];
   });
   buttons.push([{ text: "📣 Kelola Broadcast", callback_data: "b:home" }]);
@@ -836,7 +933,8 @@ async function handleTopicsHome(ctx, messageId = null) {
     messageId,
     [
       "📑 Target Siaran",
-      `• Chat privat: ${privates.length}`,
+      `• Chat privat (DM): ${privates.length}`,
+      `• Grup biasa: ${groups.length}`,
       `• Topik grup: ${topics.length}`,
       "",
       "Tekan salah satu target di bawah untuk membuat broadcast khusus target itu.",
@@ -983,11 +1081,16 @@ async function handleCallback(cq) {
     return handlePromosi(ctx, "", null);
   }
   if (data === "p:broadcast_confirm") {
-    const targets = await getTargets("all");
+    const [targets, privates, groups, topics] = await Promise.all([
+      getTargets("all"),
+      getTargets("private"),
+      getTargets("groups"),
+      getTargets("topics"),
+    ]);
     return showScreen(
       ctx,
       messageId,
-      `📤 Kirim promo /start ke ${targets.length} target (chat privat + seluruh topik grup)?`,
+      `📤 Kirim promo /start ke ${targets.length} target?\n• Chat privat: ${privates.length}\n• Grup biasa: ${groups.length}\n• Topik grup: ${topics.length}`,
       {
         inline_keyboard: [
           [{ text: "✅ Ya, Siarkan", callback_data: "p:broadcast" }, { text: "❌ Batal", callback_data: "p:home" }],
@@ -1057,8 +1160,9 @@ async function handleCallback(cq) {
     if (current?.type !== "broadcast_edit") return handleBroadcastHome(ctx, messageId);
     return showScreen(ctx, messageId, "🎯 Pilih target broadcast:", {
       inline_keyboard: [
-        [{ text: "🌐 Semua chat & topik", callback_data: "b:scope:all" }, { text: "💬 Hanya privat", callback_data: "b:scope:private" }],
-        [{ text: "🧵 Hanya topik grup", callback_data: "b:scope:topics" }, { text: "🏷 Satu chat/group", callback_data: "b:scope:chat" }],
+        [{ text: "🌐 Semua chat, grup & topik", callback_data: "b:scope:all" }],
+        [{ text: "💬 Hanya chat privat (DM)", callback_data: "b:scope:private" }, { text: "👥 Hanya grup biasa", callback_data: "b:scope:groups" }],
+        [{ text: "🧵 Semua topik grup", callback_data: "b:scope:topics" }, { text: "🏷 Satu chat/group", callback_data: "b:scope:chat" }],
         [{ text: "🧵 Satu topik tertentu", callback_data: "b:scope:topic" }],
         [{ text: "◀️ Kembali ke Editor", callback_data: "b:editor" }],
       ],
@@ -1284,6 +1388,33 @@ async function handlePhotoReview(msg, ctx) {
 
 async function handleUpdate(update) {
   if (update.callback_query) return handleCallback(update.callback_query);
+  if (update.my_chat_member) {
+    const member = update.my_chat_member;
+    const chat = member.chat;
+    if (!chat?.id) return;
+    const status = member.new_chat_member?.status;
+    const oldStatus = member.old_chat_member?.status;
+    if (["member", "administrator", "creator"].includes(status)) {
+      const ctx = makeContext(chat, member.from, null);
+      await registerSubscriber(ctx).catch(() => undefined);
+      const newlyAdded = !oldStatus || ["left", "kicked"].includes(oldStatus);
+      if (newlyAdded && ["group", "supergroup"].includes(chat.type)) {
+        const promo = await getPromo().catch(() => null);
+        await send(
+          ctx,
+          [
+            "👋 Bot Joki Fauget aktif di grup ini.",
+            "Kirim /start atau /chatid di tiap topik agar topik tercatat sebagai target siaran.",
+            "Admin bisa buka panel lewat /menu lalu pilih 📑 Topik.",
+          ].join("\n"),
+          { reply_markup: publicPromoKeyboard(promo || {}) },
+        ).catch(() => undefined);
+      }
+    } else if (["left", "kicked"].includes(status)) {
+      await removeSubscriberChat(chat.id);
+    }
+    return;
+  }
   const msg = update.message || update.edited_message || update.channel_post;
   if (!msg || !msg.chat) return;
   const ctx = makeContext(msg.chat, msg.from, msg.message_thread_id);
@@ -1294,13 +1425,24 @@ async function handleUpdate(update) {
   await registerSubscriber(ctx);
 
   const admin = await isAdmin(ctx);
+  const isPrivate = msg.chat.type === "private";
   if (msg.photo?.length && admin) return handlePhotoReview(msg, ctx);
   if (!text) return;
 
-  if (text === "/help" || text === "💬 Konsultasi" || !text.startsWith("/")) {
+  const isMenuCommand =
+    text === "/help" ||
+    text === "/menu" ||
+    text === "/admin" ||
+    text === "/admins" ||
+    text.startsWith("/admins ") ||
+    text === "/batal" ||
+    text === "💬 Konsultasi" ||
+    !text.startsWith("/");
+  if (isMenuCommand) {
     if (!admin) {
       if (text === "🆔 Chat ID") return handleChatId(ctx);
-      return sendPromo(ctx);
+      if (isPrivate || text === "💬 Konsultasi" || text === "/help") return sendPromo(ctx);
+      return;
     }
     if (text === "📊 Menu" || text === "/menu" || text === "/admin") return handleMenu(ctx);
     if (text === "📢 Promosi") return handlePromosi(ctx, "");
@@ -1318,11 +1460,14 @@ async function handleUpdate(update) {
     }
     const handled = await handlePendingAction(ctx, text);
     if (handled !== false) return handled;
+    if (!isPrivate && !text.startsWith("/")) return;
   }
 
   if (!admin) {
+    if (!isPrivate) return;
+    const promo = await getPromo();
     return send(ctx, "Kirim /start untuk info layanan Joki Fauget, atau klik tombol di bawah.", {
-      reply_markup: publicPromoKeyboard(null),
+      reply_markup: publicPromoKeyboard(promo),
     });
   }
 
@@ -1379,12 +1524,35 @@ async function startupPing() {
   );
 }
 
+async function refreshGroupTitles() {
+  const { data } = await supabase.from("BotSubscriber").select("chatId").in("type", ["group", "supergroup"]);
+  const chatIds = Array.from(new Set((data || []).map((row) => String(row.chatId))));
+  for (const chatId of chatIds) {
+    try {
+      const chat = await telegram("getChat", { chat_id: chatId });
+      await supabase
+        .from("BotSubscriber")
+        .update({ chatTitle: chat.title || null, type: chat.type || "supergroup" })
+        .eq("chatId", chatId);
+    } catch (error) {
+      console.error(`refreshGroupTitles ${chatId}:`, error.message);
+    }
+  }
+}
+
 async function main() {
   const me = await telegram("getMe");
   botUsername = me.username;
+  const webhook = await telegram("getWebhookInfo");
+  if (webhook.url) {
+    await telegram("deleteWebhook", { drop_pending_updates: false });
+    console.warn("Webhook Telegram dinonaktifkan untuk menggunakan long polling; update tertunda tetap dipertahankan.");
+  }
   await getPromo();
   await syncEnvAdmins();
-  console.log(`Bot aktif: @${botUsername} (admin: ${(await getAdminChatIds()).join(", ") || "belum diatur"})`);
+  await refreshGroupTitles().catch(() => undefined);
+  const admins = await getAdminChatIds();
+  console.log(`Bot aktif: @${botUsername} (${admins.length} admin terdaftar)`);
   await startupPing();
 
   let offset = 0;
@@ -1393,7 +1561,7 @@ async function main() {
       const updates = await telegram("getUpdates", {
         offset,
         timeout: 30,
-        allowed_updates: ["message", "edited_message", "channel_post", "callback_query"],
+        allowed_updates: ["message", "edited_message", "channel_post", "callback_query", "my_chat_member"],
       });
       for (const update of updates) {
         offset = Math.max(offset, update.update_id + 1);
@@ -1405,6 +1573,9 @@ async function main() {
       }
     } catch (error) {
       if (!running) break;
+      if (error.message.includes("terminated by other getUpdates request")) {
+        throw new Error("Polling dihentikan karena proses bot lain memakai token yang sama. Jalankan hanya satu instance bot.");
+      }
       console.error("Polling error:", error.message);
       await new Promise((resolve) => setTimeout(resolve, 3000));
     }

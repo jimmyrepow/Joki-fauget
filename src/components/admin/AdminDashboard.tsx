@@ -73,6 +73,7 @@ export function AdminDashboard({ username }: { username: string }) {
       subscribers: botPayload.subscribers,
       subscriberCount: botPayload.subscriberCount,
       topicCount: botPayload.topicCount,
+      groupCount: botPayload.groupCount ?? 0,
       admins: botPayload.admins,
       effectiveAdmins: botPayload.effectiveAdmins,
       status: botPayload.status,
