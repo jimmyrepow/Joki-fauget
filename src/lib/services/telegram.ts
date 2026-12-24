@@ -30,9 +30,11 @@ export function formatLeadMessage(lead: LeadNotification): string {
 
 export async function sendTelegramMessage(
   text: string,
+  chatIdOverride?: string,
 ): Promise<TelegramNotificationResult> {
   const config = getTelegramConfig();
-  if (!config) {
+  const chatId = chatIdOverride || config?.chatId;
+  if (!config || !chatId) {
     return {
       ok: false,
       skipped: true,
@@ -45,7 +47,7 @@ export async function sendTelegramMessage(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        chat_id: config.chatId,
+        chat_id: chatId,
         text,
         disable_web_page_preview: true,
       }),
@@ -73,4 +75,12 @@ export async function sendTelegramMessage(
       reason: error instanceof Error ? error.message : "Telegram request error",
     };
   }
+}
+
+export async function sendTelegramToAdmins(text: string): Promise<void> {
+  const chatIds = (process.env.ADMIN_CHAT_IDS || process.env.TELEGRAM_CHAT_ID || "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  await Promise.all(chatIds.map((chatId) => sendTelegramMessage(text, chatId).catch(() => undefined)));
 }

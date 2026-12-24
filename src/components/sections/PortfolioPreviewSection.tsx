@@ -3,8 +3,10 @@ import { PortfolioGrid } from "@/components/portfolio/PortfolioGrid";
 import { PageSection } from "@/components/ui/PageSection";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { TextLink } from "@/components/ui/TextLink";
+import { getPublicPortfolio } from "@/lib/services/public-content";
 
-export function PortfolioPreviewSection() {
+export async function PortfolioPreviewSection() {
+  const items = await getPublicPortfolio();
   return (
     <PageSection id="portfolioPreview">
       <div className="flex flex-wrap items-end justify-between gap-6">
@@ -16,7 +18,7 @@ export function PortfolioPreviewSection() {
         <TextLink href={links.portfolio}>Lihat semua portfolio</TextLink>
       </div>
       <div className="mt-10">
-        <PortfolioGrid limit={3} />
+        <PortfolioGrid limit={3} items={items} />
       </div>
       <p className="mt-6 text-center text-[13px] text-[#7a8698]">
         Contoh di atas adalah demo ilustrasi, bukan pekerjaan klien.

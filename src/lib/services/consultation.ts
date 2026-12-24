@@ -1,4 +1,3 @@
-import { defaultConsultationCategory } from "@/config/consultation";
 import { prisma } from "@/lib/prisma";
 import { formatLeadMessage, sendTelegramMessage } from "@/lib/services/telegram";
 import { validateConsultationInput } from "@/lib/validation/consultation";
@@ -31,11 +30,6 @@ export async function createConsultation(
 
   const lead = await prisma.lead.create({
     data: {
-      name: "",
-      contact: "",
-      category: defaultConsultationCategory,
-      deadline: null,
-      budget: null,
       detail: validation.data.detail,
       source: validation.data.source,
     },

@@ -9,13 +9,15 @@ import type { PortfolioCategoryKey, PortfolioItem } from "@/types/content";
 export function PortfolioGrid({
   limit,
   showFilter = false,
+  items = portfolio,
 }: {
   limit?: number;
   showFilter?: boolean;
+  items?: PortfolioItem[];
 }) {
   const [filter, setFilter] = useState<PortfolioCategoryKey>("all");
   const [active, setActive] = useState<PortfolioItem | null>(null);
-  const filtered = filter === "all" ? portfolio : portfolio.filter((item) => item.category === filter);
+  const filtered = filter === "all" ? items : items.filter((item) => item.category === filter);
   const list = limit ? filtered.slice(0, limit) : filtered;
 
   return (

@@ -4,5 +4,6 @@ out
 .env
 .env*.local
 *.log
+tsconfig.tsbuildinfo
 .DS_Store
 legacy_static/node_modules

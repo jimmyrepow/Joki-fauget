@@ -5,10 +5,15 @@ import { FaqSection } from "@/components/sections/FaqSection";
 import { PortfolioPreviewSection } from "@/components/sections/PortfolioPreviewSection";
 import { ProcessStepsSection } from "@/components/sections/ProcessStepsSection";
 import { ServicePreviewSection } from "@/components/sections/ServicePreviewSection";
+import { TestimonialsSection } from "@/components/sections/TestimonialsSection";
 import { links } from "@/config/links";
 import { consultationSectionCopy } from "@/data/consultation";
+import { getPublishedTestimonials } from "@/lib/services/public-content";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const testimonials = await getPublishedTestimonials();
   return (
     <>
       <Hero />
@@ -16,6 +21,7 @@ export default function Home() {
       <PortfolioPreviewSection />
       <ProcessStepsSection />
       <BenefitsSection />
+      <TestimonialsSection testimonials={testimonials} />
       <FaqSection
         id="faq"
         tone="cream"

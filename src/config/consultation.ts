@@ -1,5 +1,3 @@
-export const defaultConsultationCategory = "Umum";
-
 export const consultationLimits = {
   detail: 4000,
   minDetail: 10,
