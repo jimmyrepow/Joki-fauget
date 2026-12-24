@@ -90,6 +90,31 @@ model PortfolioItem {
   @@index([active, createdAt])
 }
 
+model BotPromo {
+  id        String   @id @default("default")
+  message   String
+  ctaUrl    String?
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+model BotAdmin {
+  chatId    String   @id
+  label     String?
+  createdAt DateTime @default(now())
+}
+
+model BotSubscriber {
+  chatId     String   @id
+  firstName  String?
+  username   String?
+  type       String   @default("private")
+  lastSeenAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([lastSeenAt])
+}
+
 model Service {
   id          String   @id @default(cuid())
   slug        String   @unique

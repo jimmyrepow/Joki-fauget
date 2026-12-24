@@ -1,4 +1,5 @@
 import type { TelegramNotificationResult } from "@/types/consultation";
+import { getAdminChatIds } from "@/lib/auth/telegram-admins";
 
 export type LeadNotification = {
   id: string;
@@ -31,6 +32,7 @@ export function formatLeadMessage(lead: LeadNotification): string {
 export async function sendTelegramMessage(
   text: string,
   chatIdOverride?: string,
+  extra?: Record<string, unknown>,
 ): Promise<TelegramNotificationResult> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = chatIdOverride || process.env.TELEGRAM_CHAT_ID;
@@ -50,6 +52,7 @@ export async function sendTelegramMessage(
         chat_id: chatId,
         text,
         disable_web_page_preview: true,
+        ...(extra || {}),
       }),
       cache: "no-store",
     });
@@ -78,9 +81,6 @@ export async function sendTelegramMessage(
 }
 
 export async function sendTelegramToAdmins(text: string): Promise<void> {
-  const chatIds = (process.env.ADMIN_CHAT_IDS || process.env.TELEGRAM_CHAT_ID || "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
+  const chatIds = await getAdminChatIds();
   await Promise.all(chatIds.map((chatId) => sendTelegramMessage(text, chatId).catch(() => undefined)));
 }

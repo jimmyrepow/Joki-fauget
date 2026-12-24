@@ -49,3 +49,30 @@ export type AdminPortfolioItem = {
   featured: boolean;
   active: boolean;
 };
+
+export type AdminBotPromo = {
+  id: string;
+  message: string;
+  ctaUrl: string | null;
+  enabled: boolean;
+  updatedAt: string;
+};
+
+export type AdminBotAdmin = {
+  chatId: string;
+  label: string | null;
+  createdAt: string;
+};
+
+export type AdminBotSettings = {
+  promo: AdminBotPromo;
+  subscriberCount: number;
+  admins: AdminBotAdmin[];
+  effectiveAdmins: string[];
+  status: {
+    tokenConfigured: boolean;
+    chatIdConfigured: boolean;
+    adminChatCount: number;
+    siteUrl: string;
+  };
+};

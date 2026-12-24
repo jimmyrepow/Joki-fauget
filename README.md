@@ -33,7 +33,7 @@ Website landing page + form konsultasi minimalis, panel admin untuk kelola Lead,
 - `npm run db:deploy` — jalankan migrasi di production.
 - `npm run db:studio` — buka Prisma Studio.
 
-Tabel utama: `Lead`, `Admin`, `Testimonial`, `ReviewRequest`, `PortfolioItem`, `Service`, `Faq`.
+Tabel utama: `Lead`, `Admin`, `Testimonial`, `ReviewRequest`, `PortfolioItem`, `BotPromo`, `BotAdmin`, `BotSubscriber`, `Service`, `Faq`.
 `Lead` menyimpan `detail` + `source` saja (nama/kontak/kategori opsional & bukan lagi diisi form).
 
 > Catatan: password DB di connection string harus URL-encoded (`$` -> `%24`, `(` -> `%28`, `)` -> `%29`, `/` -> `%2F`).
@@ -46,7 +46,7 @@ Form konsultasi (`/#konsultasi`) POST ke `/api/consultation`:
 
 ## Panel Admin
 - Login: `/admin/login` (memakai tabel `Admin`, **tanpa Supabase Auth**; sesi cookie HttpOnly bertanda tangan HMAC).
-- Dashboard: `/admin` — Ringkasan, Lead, Testimoni, Review, Portfolio.
+- Dashboard: `/admin` — Ringkasan, Lead, Testimoni, Review, Portfolio, Bot Telegram (promosi, siaran, & kelola admin Telegram).
 - Upload gambar: `POST /api/admin/upload` → Supabase Storage bucket publik `uploads` (auto-create, maks 2 MB, JPG/PNG/WebP).
 - Testimoni bisa diunggah foto + diatur publikasi (`published`) + rating.
 - Review Request membuat token unik dan tautan publik `/review/<token>`; klien mengisi review + foto lewat `/api/review/upload`, lalu `Testimonial` dibuat otomatis & status menjadi `REPLIED`.
@@ -60,9 +60,10 @@ Keamanan:
 ## Telegram Bot
 Lihat `bot-telegram/README.md`. Ringkasnya:
 - Isi `TELEGRAM_BOT_TOKEN`; kirim `/start` ke bot lalu jalankan `npm run bot:chatid` untuk mengisi `TELEGRAM_CHAT_ID` & `ADMIN_CHAT_IDS` otomatis.
-- Jalankan `npm run bot:telegram`.
+- Jalankan `npm run bot:telegram` (berjalan terus dengan polling).
+- `/start` publik mengirim pesan promosi dari tabel `BotPromo`; bisa diubah lewat tab **Bot Telegram** di `/admin` atau perintah `/promosi` di Telegram, termasuk broadcast ke `BotSubscriber`.
 - Website mengirim notifikasi lead baru & permintaan review ke `ADMIN_CHAT_IDS` (atau `TELEGRAM_CHAT_ID`).
-- Jika kosong, website tetap berjalan & data tetap tersimpan ke DB (notifikasi di-skip).
+- Jika chat ID kosong, notifikasi admin di-skip & perintah admin ditolak, tetapi `/start` dan website tetap berjalan normal.
 
 ## Konfigurasi konten
 - Identitas situs (nama, tagline, deskripsi, Instagram, WhatsApp): `src/config/site.ts`

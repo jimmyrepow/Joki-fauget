@@ -69,3 +69,25 @@ export function validatePortfolioInput(raw: Record<string, unknown>) {
 
   return { ok: true as const, data: { title, slug, category, description, image, featured, active, points } };
 }
+
+export function validateBotPromoInput(raw: Record<string, unknown>) {
+  const message = String(raw.message ?? "").trim().slice(0, 3000);
+  const ctaUrl = String(raw.ctaUrl ?? "").trim().slice(0, 500);
+  const enabled = raw.enabled !== false;
+
+  if (message.length < 10) return { ok: false as const, error: "Pesan promosi minimal 10 karakter." };
+  if (ctaUrl) {
+    if (!/^https?:\/\//i.test(ctaUrl)) {
+      return { ok: false as const, error: "URL tombol harus diawali http:// atau https://." };
+    }
+    try {
+      const host = new URL(ctaUrl).hostname;
+      if (["localhost", "127.0.0.1", "0.0.0.0", "::1"].includes(host)) {
+        return { ok: false as const, error: "URL localhost tidak bisa dipakai tombol Telegram. Gunakan domain publik atau Instagram." };
+      }
+    } catch {
+      return { ok: false as const, error: "URL tombol tidak valid." };
+    }
+  }
+  return { ok: true as const, data: { message, ctaUrl: ctaUrl || null, enabled } };
+}
