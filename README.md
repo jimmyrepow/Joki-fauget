@@ -54,7 +54,7 @@ Jika kosong, form tetap jalan & data tetap tersimpan ke DB (notifikasi Telegram 
 - Konten terpisah per domain: `src/data/services.ts`, `src/data/portfolio.ts`, `src/data/faqs.ts`, `src/data/home.ts`, `src/data/layanan.ts`, `src/data/consultation.ts` (re-export di `src/data/index.ts`)
 - Tipe bersama: `src/types/content.ts`, `src/types/consultation.ts`
 - Nomor WhatsApp (opsional, untuk tombol WA): `site.whatsapp` di `src/config/site.ts` (format `628xxxxxxxxxx`).
-- Aset gambar: sumber asli yang sudah dirapikan namanya ada di `images/`; versi terkompresi (WebP, 128px untuk ikon, 1120px untuk hero) dipakai situs dari `public/images/`, dipetakan di `src/config/images.ts`. `public/og-image.png`, `public/favicon.png`, dan `public/apple-touch-icon.png` juga berasal dari folder tersebut.
+- Aset gambar: semua gambar memakai format WebP yang sudah dikompres dan diberi nama umum (`hero.webp`, `logo.webp`, `og-image.webp`, `icon-*.webp`). Sumber ada di `images/`, versi untuk web ada di `public/images/` (dipetakan di `src/config/images.ts`) serta `public/og-image.webp`, `public/favicon.webp`, dan `public/apple-touch-icon.webp` (fallback SVG: `public/favicon.svg`).
 
 ## Struktur modular
 ```text
