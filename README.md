@@ -47,8 +47,40 @@ Cara dapat `chat_id`: kirim pesan ke bot lalu buka `https://api.telegram.org/bot
 Jika kosong, form tetap jalan & data tetap tersimpan ke DB (notifikasi Telegram hanya di-skip).
 
 ## Konfigurasi konten
-- Konten/daftar layanan/portfolio/FAQ: `src/data/site.ts`
-- Nomor WhatsApp (opsional, untuk tombol WA): `site.whatsapp` di `src/data/site.ts` (format `628xxxxxxxxxx`).
+- Identitas situs (nama, tagline, deskripsi, Instagram, WhatsApp, `NEXT_PUBLIC_SITE_URL`): `src/config/site.ts`
+- Metadata halaman (title, OG, favicon): `src/config/metadata.ts`
+- Navigasi & tautan: `src/config/navigation.ts`, `src/config/links.ts`
+- Kategori/batas/validasi form konsultasi: `src/config/consultation.ts`
+- Konten terpisah per domain: `src/data/services.ts`, `src/data/portfolio.ts`, `src/data/faqs.ts`, `src/data/home.ts`, `src/data/layanan.ts`, `src/data/consultation.ts` (re-export di `src/data/index.ts`)
+- Tipe bersama: `src/types/content.ts`, `src/types/consultation.ts`
+- Nomor WhatsApp (opsional, untuk tombol WA): `site.whatsapp` di `src/config/site.ts` (format `628xxxxxxxxxx`).
+
+## Struktur modular
+```text
+src/
+  app/                       # Routing App Router; halaman & API route tipis
+  config/                    # Konfigurasi situs, tautan, navigasi, metadata, aturan form
+  types/                     # Definisi tipe bersama (konten & konsultasi)
+  data/                      # Data konten statis per domain
+  hooks/                     # Hook client (useConsultationForm)
+  lib/
+    api/                     # Klien fetch API
+    format/                  # Formatter pesan (WhatsApp)
+    http/                    # Helper respons JSON API
+    services/                # Layanan server (consultation, telegram)
+    validation/              # Validasi bersama client/server
+    prisma.ts                # Singleton PrismaClient
+  components/
+    ui/                      # Primitif reusable (ikon, SectionHeading, PageSection, TextLink)
+    layout/                  # Navbar & Footer + bagian-bagiannya
+    hero/                    # Hero, konten, preview, kartu progres
+    services/                # ServiceCards & ServiceCard
+    portfolio/               # PortfolioGrid, Filter, Card, Modal
+    faq/                     # FaqList & FaqAccordionItem
+    consultation/            # ContactForm, FormField, FormStatusMessage
+    sections/                # Komposisi section per halaman
+```
+Build (`npm run build`) menjalankan `prisma generate` sebelum `next build` agar Prisma Client selalu terbaru saat deploy ke Vercel.
 
 ## Catatan keamanan
 Jangan commit `.env` / secret key ke git. Secret yang sudah pernah dibagikan sebaiknya di-rotate di dashboard Supabase.
