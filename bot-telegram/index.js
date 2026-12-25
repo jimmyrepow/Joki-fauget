@@ -18,47 +18,47 @@ const DEFAULT_INSTAGRAM_URL = "https://www.instagram.com/jokii.tugas.pdg/";
 const DEFAULT_WHATSAPP = "083186076296";
 
 const DEFAULT_PROMO = [
-  "🎓 JOKI TUGAS MURAH DAN BERKUALITAS - Tugas beres, hati tenang, harga ramah, dan nilai aman 💯",
+  "? JOKI TUGAS MURAH DAN BERKUALITAS - Tugas beres, hati tenang, harga ramah, dan nilai aman ?",
   "",
-  "Tugas kalian numpuk? Makin mendekati deadline? Tapi waktu dan tenaga tidak mendukung? Jangan dibawa pusing apalagi stress!!! Serahkan semuanya ke Teteh Aliyah si joki tugas profesional, teteh hadir menjadi solusi buat kalian!!! Teteh menerima joki tugas sekolah, kuliah, dan umum ✨",
+  "Tugas kalian numpuk? Makin mendekati deadline? Tapi waktu dan tenaga tidak mendukung? Jangan dibawa pusing apalagi stress!!! Serahkan semuanya ke Teteh Aliyah si joki tugas profesional, teteh hadir menjadi solusi buat kalian!!! Teteh menerima joki tugas sekolah, kuliah, dan umum ?",
   "",
-  "📚 Layanan yang Teteh Kerjakan :",
-  "• Skripsi ",
-  "• Makalah",
-  "• Artikel jurnal",
-  "• Esai",
-  "• KTI",
-  "• Laporan",
-  "• PPT",
-  "• Modul ajar",
-  "• Review jurnal/buku",
-  "• Resume",
-  "• Membuat/menjawab soal",
-  "• Desain",
-  "• Jasa ketik/tulis",
-  "• Dan banyak lagi ",
+  "?? Layanan yang Teteh Kerjakan :",
+  "? Skripsi",
+  "? Makalah",
+  "? Artikel jurnal",
+  "? Esai",
+  "? KTI",
+  "? Laporan",
+  "? PPT",
+  "? Modul ajar",
+  "? Review jurnal/buku",
+  "? Resume",
+  "? Membuat/menjawab soal",
+  "? Desain",
+  "? Jasa ketik/tulis",
+  "? Dan banyak lagi",
   "",
-  "🌈 Keunggulan :",
-  "• Fast respon",
-  "• Harga murah meriah",
-  "• Hasil berkualitas ",
-  "• Tepat waktu",
-  "• Free revisi 1 × (Bebas waktu) / 2 × 24 Jam",
-  "• Privasi aman",
+  "?? Keunggulan :",
+  "? Fast respon",
+  "? Harga murah meriah",
+  "? Hasil berkualitas",
+  "? Tepat waktu",
+  "? Free revisi 1? (Bebas waktu) / 2? 24 Jam",
+  "? Privasi aman",
   "",
-  "📞 Info Lebih Lanjut :",
+  "?? Info Lebih Lanjut :",
   "WhatsApp : wa.me/6283186076296",
-  `Instagram : ${DEFAULT_INSTAGRAM_URL}`,
+  "Instagram : https://www.instagram.com/jokii.tugas.pdg/",
   "Channel Telegram :",
   "t.me/jokitugasmurahdanberkualitas",
   "",
-  "Payment 💸 :",
+  "Payment ?? :",
   "- BRI ",
   "- DANA",
   "- GOPAY",
   "- SHOPEEPAY",
   "",
-  "🕖 OPEN : 07.00 - 23.00 🕚",
+  "?? OPEN : 07.00 - 23.00 ??",
 ].join("\n");
 
 const missingConfig = [
@@ -172,7 +172,7 @@ async function getPromo() {
   return created;
 }
 
-function normalizeWhatsAppNumber(value) {
+function normalizeWhatsapp(value) {
   const digits = String(value ?? "").replace(/\D/g, "");
   if (!digits) return null;
   if (digits.startsWith("0")) return `62${digits.slice(1)}`;
@@ -181,19 +181,19 @@ function normalizeWhatsAppNumber(value) {
   return digits.length >= 8 && digits.length <= 15 ? digits : null;
 }
 
-function buildWhatsAppUrl(value) {
-  const phone = normalizeWhatsAppNumber(value || DEFAULT_WHATSAPP);
+function whatsappLink(value) {
+  const phone = normalizeWhatsapp(value || DEFAULT_WHATSAPP);
   return phone ? `https://wa.me/${phone}` : null;
 }
 
-function resolveInstagramUrl(value) {
+function normalizeInstagramUrl(value) {
   const url = String(value ?? "").trim();
   return isTelegramSafeUrl(url) ? url : DEFAULT_INSTAGRAM_URL;
 }
 
-function instagramHandle(url) {
+function instagramHandleFromUrl(url) {
   try {
-    const path = new URL(resolveInstagramUrl(url)).pathname.replace(/\/+$/, "");
+    const path = new URL(normalizeInstagramUrl(url)).pathname.replace(/\/+$/, "");
     const handle = path.split("/").filter(Boolean)[0];
     return handle ? `@${handle}` : "";
   } catch {
@@ -203,9 +203,9 @@ function instagramHandle(url) {
 
 function promoChannels(promo = {}) {
   return {
-    ctaUrl: promo?.ctaUrl || null,
-    instagramUrl: resolveInstagramUrl(promo?.instagramUrl),
-    whatsapp: normalizeWhatsAppNumber(promo?.whatsapp || DEFAULT_WHATSAPP),
+    instagramUrl: normalizeInstagramUrl(promo?.instagramUrl),
+    whatsapp: normalizeWhatsapp(promo?.whatsapp || DEFAULT_WHATSAPP),
+    ctaUrl: promo?.ctaUrl && isTelegramSafeUrl(promo.ctaUrl) ? promo.ctaUrl : null,
   };
 }
 
@@ -336,6 +336,47 @@ function isTelegramSafeUrl(url) {
   }
 }
 
+
+function normalizeInstagramUrl(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return DEFAULT_INSTAGRAM_URL;
+  const withProtocol = /^https?:\/\//i.test(raw)
+    ? raw
+    : "https://www.instagram.com/" + raw.replace(/^@/, "").replace(/^instagram\.com\//i, "") + "/";
+  try {
+    const url = new URL(withProtocol);
+    if (!/instagram\.com$/i.test(url.hostname) && !/\.instagram\.com$/i.test(url.hostname)) return DEFAULT_INSTAGRAM_URL;
+    url.protocol = "https:";
+    if (!url.pathname.endsWith("/")) url.pathname += "/";
+    return url.toString();
+  } catch {
+    return DEFAULT_INSTAGRAM_URL;
+  }
+}
+
+function instagramHandleFromUrl(url) {
+  try {
+    const parsed = new URL(normalizeInstagramUrl(url));
+    const part = parsed.pathname.split("/").filter(Boolean)[0];
+    return part ? "@" + part : "@jokii.tugas.pdg";
+  } catch {
+    return "@jokii.tugas.pdg";
+  }
+}
+
+function normalizeWhatsapp(value) {
+  const digits = String(value ?? "").replace(/[^\d]/g, "");
+  if (!digits) return DEFAULT_WHATSAPP;
+  if (digits.startsWith("62")) return "0" + digits.slice(2);
+  if (digits.startsWith("0")) return digits;
+  return "0" + digits;
+}
+
+function whatsappLink(value) {
+  const digits = normalizeWhatsapp(value).replace(/[^\d]/g, "");
+  const wa = digits.startsWith("0") ? "62" + digits.slice(1) : digits;
+  return "https://wa.me/" + wa;
+}
 function siteUrlForTelegram(path = "") {
   if (SITE_URL.startsWith("https://") && isTelegramSafeUrl(SITE_URL)) return `${SITE_URL}${path}`;
   return null;
@@ -356,21 +397,15 @@ const REPLY_PUBLIC = {
   is_persistent: true,
 };
 
+
+
 function publicPromoKeyboard(promo = {}) {
-  const channels = promoChannels(promo);
+  const ch = promoChannels(promo);
   const rows = [];
-  const waUrl = buildWhatsAppUrl(channels.whatsapp);
-  const instagramUrl = channels.instagramUrl;
-  if (waUrl) rows.push([{ text: "💬 Chat WhatsApp Admin", url: waUrl }]);
-  const handle = instagramHandle(instagramUrl);
-  rows.push([
-    { text: `📍 Instagram${handle ? ` ${handle}` : ""}`, url: instagramUrl },
-    { text: "🆔 Chat ID Saya", callback_data: "c:chatid" },
-  ]);
-  const ctaUrl = channels.ctaUrl && isTelegramSafeUrl(channels.ctaUrl) ? channels.ctaUrl : null;
-  if (ctaUrl && ctaUrl !== waUrl && ctaUrl !== instagramUrl) {
-    rows.push([{ text: "🔗 Info Lengkap", url: ctaUrl }]);
-  }
+  const wa = whatsappLink(ch.whatsapp);
+  rows.push([{ text: "?? Chat WhatsApp Admin", url: wa }]);
+  rows.push([{ text: "?? Instagram " + instagramHandleFromUrl(ch.instagramUrl), url: ch.instagramUrl }]);
+  rows.push([{ text: "?? Chat ID Saya", callback_data: "c:chatid" }]);
   return { inline_keyboard: rows };
 }
 
@@ -700,7 +735,7 @@ async function handlePromosi(ctx, argsText, messageId = null) {
   if (lower.startsWith("wa ") || lower.startsWith("whatsapp ")) {
     const raw = args.replace(/^(wa|whatsapp)\s+/i, "").trim();
     const digits = raw.replace(/\D/g, "");
-    const normalized = normalizeWhatsAppNumber(digits);
+    const normalized = normalizeWhatsapp(digits);
     if (!normalized || digits.length < 9 || digits.length > 15) {
       return send(ctx, "Nomor WhatsApp tidak valid. Contoh: 083186076296");
     }
@@ -991,7 +1026,7 @@ async function handlePendingAction(ctx, text) {
   }
   if (action.type === "promo_wa") {
     const digits = text.replace(/\D/g, "");
-    const normalized = normalizeWhatsAppNumber(digits);
+    const normalized = normalizeWhatsapp(digits);
     if (!normalized || digits.length < 9 || digits.length > 15) {
       return send(ctx, "Nomor WhatsApp harus 9–15 digit angka (contoh: 083186076296). Coba lagi atau ❌ Batal.", { reply_markup: backKeyboard() });
     }
