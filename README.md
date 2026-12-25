@@ -2,6 +2,12 @@
 
 Website landing page + form konsultasi minimalis, panel admin untuk kelola Lead, Testimoni, Review Request, dan Portfolio, serta bot Telegram untuk notifikasi & review foto.
 
+## Peta aplikasi dalam repositori
+
+- **Portal lowongan utama:** aplikasi LokerSumbarHub berada di `WEB LOKER SUMBAR`. Jalankan `npm install` dan `npm run dev` dari folder itu; arahkan Root Directory hosting ke folder yang sama.
+- **KawanNugas/TugasKawan:** aplikasi ini tetap berada di root repositori. Integrasi dan konfigurasi bot Telegram tetap berada di `bot-telegram/` dan dikelola terpisah.
+- Kedua website memakai konfigurasi dan deployment masing-masing. Bot Telegram bukan fitur LokerSumbarHub; jangan salin token, webhook, atau konfigurasi bot ke folder/env LokerSumbarHub.
+
 ## Stack
 - Next.js 14 (App Router) + TypeScript + Tailwind CSS
 - Prisma ORM + Supabase Postgres & Supabase Storage (`uploads`)

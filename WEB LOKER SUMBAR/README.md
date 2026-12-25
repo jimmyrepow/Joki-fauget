@@ -1,5 +1,9 @@
 # LokerSumbarHub
 
+LokerSumbarHub adalah **website utama untuk portal karier dan lowongan kerja Sumatera Barat**. Aplikasi ini berdiri sendiri di folder `WEB LOKER SUMBAR`; aplikasi KawanNugas dan bot Telegram di folder lain bukan bagian dari situs ini.
+
+**Batas integrasi:** aplikasi ini tidak memakai token, webhook, notifikasi, atau dashboard bot Telegram. Bot TugasKawan/KawanNugas tetap dikelola terpisah oleh penanggung jawab bot. Jangan memasukkan kredensial bot ke `.env.local` LokerSumbarHub atau mengarahkan konfigurasi bot ke domain LokerSumbarHub.
+
 Portal informasi dan pencarian lowongan kerja untuk seluruh kabupaten dan kota di Sumatera Barat. Dibangun dengan **Next.js 15 (App Router)**, **React 19**, **TypeScript**, dan **Tailwind CSS**, dengan penyimpanan data JSON lokal yang ringan sehingga bisa langsung dijalankan tanpa database eksternal.
 
 ---
@@ -296,15 +300,19 @@ supabase/schema.sql        # Skema referensi bila ingin memakai Supabase
 
 ---
 
-## Deploy ke Produksi
+## Deployment dan kesiapan produksi
 
-### Vercel (disarankan untuk tampilan)
-1. Push repositori ke GitHub.
-2. Impor proyek di Vercel.
-3. Setel `NEXT_PUBLIC_SITE_URL` dan `SESSION_SECRET` di Environment Variables.
-4. Deploy.
+Website LokerSumbarHub adalah aplikasi terpisah di `WEB LOKER SUMBAR`. Untuk deployment dari repositori ini, atur **Root Directory** platform hosting ke folder tersebut; jangan deploy root repositori dengan asumsi root itu aplikasi loker (root saat ini adalah aplikasi KawanNugas).
 
-> **Catatan penting:** penyimpanan JSON lokal (`data/`) bersifat sementara pada hosting serverless seperti Vercel (filesystem tidak persisten). Untuk produksi dengan data yang harus bertahan, gunakan server/VPS dengan volume persisten, atau migrasikan lapisan data di `src/lib/db.ts` ke database (misalnya Supabase/Postgres; skema referensi tersedia di `supabase/schema.sql`).
+**Jangan gunakan penyimpanan JSON lokal ini sebagai penyimpanan data produksi pada hosting serverless.** `data/db.json` dan `data/resumes/` membutuhkan filesystem persisten dan satu instance aplikasi. Filesystem serverless dapat hilang atau berbeda antar-instance, sehingga akun, lamaran, CV, dan perubahan admin berisiko tidak tersimpan konsisten. Untuk produksi, gunakan server dengan volume persisten yang dicadangkan atau selesaikan migrasi `src/lib/db.ts` dan penyimpanan CV ke database/object storage terkelola sebelum menerima data nyata. `supabase/schema.sql` saat ini hanya referensi skema dan bukan integrasi aktif.
+
+Sebelum menerima pengguna nyata:
+1. Tetapkan domain LokerSumbarHub di `NEXT_PUBLIC_SITE_URL` dan buat `SESSION_SECRET` acak minimal 32 karakter.
+2. Jangan memublikasikan instance yang masih memakai akun/demo data bawaan. Hapus atau ganti kredensial demo dan data contoh, lalu siapkan akun admin privat.
+3. Siapkan penyimpanan produksi persisten, HTTPS, backup dan pemulihan data; uji registrasi, lamaran, akses CV, moderasi, serta pemulihan backup.
+4. Jalankan `npm run typecheck`, `npm run lint`, dan `npm run build` sebelum deploy.
+
+Deploy preview boleh dipakai untuk meninjau tampilan, tetapi bukan untuk menyimpan data pengguna nyata sampai penyimpanan persisten siap.
 
 ### VPS / Server Node.js
 ```bash
