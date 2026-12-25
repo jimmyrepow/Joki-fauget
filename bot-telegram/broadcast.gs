@@ -138,7 +138,7 @@ function autoBroadcastTick() {
       if (!template) template = null; // fallback ke promo /start
     }
 
-    var scope = (template && template.scope) || 'all';
+    var scope = (template && template.scope) || 'groups';
     var targets = getTargets(scope, template && template.targetChatId, template && template.targetThreadId);
     var sent = 0;
     var failed = 0;

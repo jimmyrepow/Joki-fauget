@@ -312,11 +312,10 @@ function getSubscribers(scope, targetChatId, targetThreadId) {
   var v = normalizeScope(scope);
   if (v === "private") return rows.filter(function (r) { return r.type === "private"; });
   if (v === "groups") {
-    // grup biasa (tanpa thread). Sertakan juga base chat dari grup forum yang hanya punya topik terdaftar,
-    // supaya "General" tetap dapat siaran.
-    var base = rows.filter(function (r) { return r.type !== "private" && !r.isTopic; });
+    // Semua target grup + topik (tanpa DM). Sertakan base chat "General" bila belum ada.
+    var base = rows.filter(function (r) { return r.type !== "private"; });
     var seenG = {};
-    base.forEach(function (r) { seenG[String(r.chatId)] = true; });
+    base.forEach(function (r) { if (!r.isTopic) seenG[String(r.chatId)] = true; });
     rows.forEach(function (r) {
       if (r.type !== "private" && r.isTopic && !seenG[String(r.chatId)]) {
         seenG[String(r.chatId)] = true;

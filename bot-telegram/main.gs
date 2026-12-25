@@ -134,7 +134,7 @@ function promoMenuKeyboard(promo) {
 var SCOPE_LABELS = {
   all: "Semua chat, grup & topik",
   private: "Hanya chat privat (DM)",
-  groups: "Hanya grup biasa",
+  groups: "Semua grup & topik (tanpa DM)",
   topics: "Hanya topik grup",
   chat: "Satu chat/group",
   topic: "Satu topik tertentu"

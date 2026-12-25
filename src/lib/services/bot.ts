@@ -220,8 +220,8 @@ export async function getBroadcastTargets(
   const where =
     scope === "private"
       ? { type: "private" }
-      : scope === "groups"
-        ? { type: { in: ["group", "supergroup"] }, isTopic: false }
+        : scope === "groups"
+          ? { type: { in: ["group", "supergroup"] } }
         : scope === "topics"
           ? { isTopic: true }
           : scope === "chat" && targetChatId

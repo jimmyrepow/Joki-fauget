@@ -152,6 +152,8 @@ function onOpen() {
       .addItem("Set Webhook", "setupSetWebhook")
       .addItem("Webhook Info", "setupWebhookInfo")
       .addItem("Sync Admin .env/props", "setupSyncEnvAdmins")
+      .addItem("Pasang Auto Broadcast", "setupInstallAutoBroadcastTrigger")
+      .addItem("Hapus Auto Broadcast", "setupRemoveAutoBroadcastTrigger")
       .addToUi();
   } catch (e) {
     // bukan container-bound spreadsheet; aman diabaikan

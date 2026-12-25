@@ -786,7 +786,7 @@ async function getTargets(scope, targetChatId = null, targetThreadId = null) {
     .from("BotSubscriber")
     .select("chatId, messageThreadId, isTopic, type, chatTitle, firstName, username");
   if (scope === "private") query = query.eq("type", "private");
-  if (scope === "groups") query = query.in("type", ["group", "supergroup"]).eq("isTopic", false);
+  if (scope === "groups") query = query.in("type", ["group", "supergroup"]);
   if (scope === "topics") query = query.eq("isTopic", true);
   if (scope === "chat" && targetChatId) query = query.eq("chatId", targetChatId).eq("isTopic", false);
   if (scope === "topic" && targetChatId && targetThreadId) {
