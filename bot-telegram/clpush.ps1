@@ -1,6 +1,7 @@
 param(
   [switch]$Force,
-  [switch]$Open
+  [switch]$Open,
+  [switch]$Confirm
 )
 
 $ErrorActionPreference = "Stop"
@@ -52,9 +53,10 @@ if ($LASTEXITCODE -ne 0) {
   Write-Warn "clasp status gagal (lanjut push tetap dicoba)."
 }
 
-if (-not $Force) {
-  $confirm = Read-Host "Push ke Apps Script ID ini? (y/N)"
-  if ($confirm -notin @("y", "Y", "yes", "YES")) {
+# Default: langsung push (tanpa prompt). Pakai -Confirm bila ingin konfirmasi.
+if ($Confirm -and -not $Force) {
+  $answer = Read-Host "Push ke Apps Script ID ini? (y/N)"
+  if ($answer -notin @("y", "Y", "yes", "YES")) {
     Write-Warn "Dibatalkan."
     exit 0
   }
@@ -66,9 +68,10 @@ if ($LASTEXITCODE -ne 0) { throw "clasp push gagal." }
 
 Write-Ok "Push selesai."
 Write-Host "Langkah berikutnya di Apps Script editor:" -ForegroundColor Gray
-Write-Host "  1. Isi Script Properties (TELEGRAM_BOT_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SITE_URL, ADMIN_CHAT_IDS, WEBHOOK_SECRET, WEBAPP_URL)" -ForegroundColor Gray
+Write-Host "  1. Isi Script Properties: TELEGRAM_BOT_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SITE_URL (opsional: WEBHOOK_SECRET, WEBAPP_URL)" -ForegroundColor Gray
 Write-Host "  2. Deploy Web App (Execute as Me, Who has access: Anyone)" -ForegroundColor Gray
 Write-Host "  3. Jalankan setupDiagnose() lalu setupSetWebhook()" -ForegroundColor Gray
+Write-Host "  4. Promo/admin/broadcast dikelola dari DB (web admin / menu bot), bukan hardcode di script." -ForegroundColor Gray
 
 if ($Open) {
   Write-Step "Membuka Apps Script editor..."

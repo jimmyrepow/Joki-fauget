@@ -66,28 +66,22 @@ function removeSubscriberChat(chatId) {
 }
 
 function getAdminChatIds() {
+  // Sumber utama admin: DB (BotAdmin). ENV/script property hanya fallback darurat.
   var ids = {};
-  cfgAdminIds().forEach(function (id) { ids[String(id)] = true; });
   var res = sbSelect("BotAdmin", "select=chatId&chatId=not.is.null&limit=500");
   if (res.ok && Array.isArray(res.data)) {
     res.data.forEach(function (row) { if (row && row.chatId) ids[String(row.chatId)] = true; });
   }
+  var dbIds = Object.keys(ids);
+  if (dbIds.length > 0) return dbIds;
+  cfgAdminIds().forEach(function (id) { if (id) ids[String(id)] = true; });
   return Object.keys(ids);
 }
 
 function syncEnvAdmins() {
-  var ids = cfgAdminIds().filter(function (id) { return /^\d{5,20}$/.test(id); });
-  ids.forEach(function (chatId) {
-    var existing = sbSelect("BotAdmin", "select=id&chatId=eq." + encodeURIComponent(chatId) + "&limit=1");
-    if (existing.ok && Array.isArray(existing.data) && existing.data.length) return;
-    sbInsert("BotAdmin", [{
-      id: randomId("adm"),
-      chatId: chatId,
-      label: "Admin dari ADMIN_CHAT_IDS",
-      createdAt: nowIso(),
-      updatedAt: nowIso()
-    }], false);
-  });
+  // No-op: admin utama disimpan di DB (BotAdmin).
+  // ADMIN_CHAT_IDS script property hanya fallback darurat saat DB kosong/error (tidak auto-insert).
+  return;
 }
 
 function bindAdminIdentity(chatId, username) {

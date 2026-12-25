@@ -56,26 +56,7 @@ export function buildPromoKeyboard(promo: PromoChannels) {
   return { inline_keyboard: rows };
 }
 
-export async function syncEnvAdminsToDatabase(): Promise<void> {
-  const envIds = (process.env.ADMIN_CHAT_IDS || process.env.TELEGRAM_CHAT_ID || "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter((id) => /^\d{5,20}$/.test(id));
-  for (const chatId of Array.from(new Set(envIds))) {
-    try {
-      await prisma.botAdmin.upsert({
-        where: { chatId },
-        update: {},
-        create: { chatId, label: "Admin dari ADMIN_CHAT_IDS (.env)" },
-      });
-    } catch {
-      // sudah ada / konflik unik - aman diabaikan
-    }
-  }
-}
-
 export async function getBotSettings() {
-  await syncEnvAdminsToDatabase().catch(() => undefined);
   const [promo, broadcasts, subscribers, subscriberCount, topicCount, groupCount, admins, effectiveAdmins] =
     await Promise.all([
       getOrCreatePromo(),

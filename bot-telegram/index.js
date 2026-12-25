@@ -5,14 +5,14 @@ const { randomBytes } = require("node:crypto");
 const { createClient } = require("@supabase/supabase-js");
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-const CHAT_ID = process.env.TELEGRAM_CHAT_ID;
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
 const SITE_URL = (process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
-const ALLOWED_CHATS = (process.env.ADMIN_CHAT_IDS || CHAT_ID || "")
+// Admin utama di DB (BotAdmin). ENV hanya fallback darurat bila DB kosong/error.
+const ENV_ADMIN_IDS = (process.env.ADMIN_CHAT_IDS || process.env.TELEGRAM_CHAT_ID || "")
   .split(",")
   .map((id) => id.trim())
-  .filter(Boolean);
+  .filter((id) => /^\d{5,20}$/.test(id));
 const BUCKET = "uploads";
 const DEFAULT_INSTAGRAM_URL = "https://www.instagram.com/jokii.tugas.pdg/";
 const DEFAULT_WHATSAPP = "083186076296";
@@ -254,9 +254,10 @@ async function getAdminChatIds() {
   const { data, error } = await supabase.from("BotAdmin").select("chatId").not("chatId", "is", null);
   if (error) {
     console.error("getAdminChatIds error:", error.message);
-    return ALLOWED_CHATS;
+    return ENV_ADMIN_IDS;
   }
-  return Array.from(new Set([...ALLOWED_CHATS, ...(data || []).map((row) => String(row.chatId))]));
+  const dbIds = (data || []).map((row) => String(row.chatId)).filter(Boolean);
+  return Array.from(new Set(dbIds.length ? dbIds : ENV_ADMIN_IDS));
 }
 
 async function bindAdminIdentity(chatId, username) {
@@ -278,14 +279,14 @@ async function bindAdminIdentity(chatId, username) {
 }
 
 async function syncEnvAdmins() {
-  const ids = ALLOWED_CHATS.filter((id) => /^\d{5,20}$/.test(id));
+  const ids = ENV_ADMIN_IDS; // fallback darurat saja
   for (const chatId of ids) {
     const { data: existing } = await supabase.from("BotAdmin").select("id").eq("chatId", chatId).maybeSingle();
     if (existing) continue;
     const { error } = await supabase.from("BotAdmin").insert({
       id: `adm_${randomBytes(8).toString("hex")}`,
       chatId,
-      label: "Admin dari ADMIN_CHAT_IDS",
+      label: "Admin (fallback env)",
     });
     if (error) console.error("syncEnvAdmins error:", error.message);
   }
@@ -296,7 +297,7 @@ async function isAdmin(ctx) {
   const chatId = String(ctx.chatId || "");
   const userId = ctx.from?.id ? String(ctx.from.id) : null;
   const candidateIds = Array.from(new Set([chatId, userId].filter(Boolean)));
-  if (candidateIds.some((id) => ALLOWED_CHATS.includes(id))) {
+  if (candidateIds.some((id) => ENV_ADMIN_IDS.includes(id))) {
     for (const id of candidateIds) await bindAdminIdentity(id, username);
     return true;
   }
@@ -1536,7 +1537,7 @@ async function handleUpdate(update) {
 async function startupPing() {
   const admins = await getAdminChatIds();
   if (admins.length === 0) {
-    console.warn("BotAdmin & ADMIN_CHAT_IDS kosong: perintah admin dinonaktifkan, /start tetap publik.");
+    console.warn("BotAdmin kosong di DB: tambah admin via web admin / /adminadd (username bisa dipakai, chatId auto-bind).");
     return;
   }
   const promo = await getPromo();

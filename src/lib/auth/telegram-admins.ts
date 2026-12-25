@@ -6,21 +6,22 @@ export function normalizeTelegramHandle(value?: string | null): string | null {
 }
 
 export async function getAdminChatIds(): Promise<string[]> {
-  const fromEnv = (process.env.ADMIN_CHAT_IDS || process.env.TELEGRAM_CHAT_ID || "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
+  // Sumber utama admin adalah database (tabel BotAdmin).
+  // Env hanya fallback darurat bila DB belum bisa diakses.
   try {
     const rows = await prisma.botAdmin.findMany({
       where: { chatId: { not: null } },
       select: { chatId: true },
     });
-    return Array.from(
-      new Set([...fromEnv, ...rows.map((row) => row.chatId).filter((id): id is string => Boolean(id))]),
-    );
+    const ids = rows.map((row) => row.chatId).filter((id): id is string => Boolean(id));
+    if (ids.length > 0) return Array.from(new Set(ids));
   } catch {
-    return fromEnv;
+    // fallback ke env di bawah
   }
+  return (process.env.ADMIN_CHAT_IDS || process.env.TELEGRAM_CHAT_ID || "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
 }
 
 export async function isTelegramAdmin(

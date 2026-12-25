@@ -57,7 +57,7 @@ function setupDiagnose() {
 
 function setupSyncEnvAdmins() {
   syncEnvAdmins();
-  Logger.log("Synced ADMIN_CHAT_IDS to BotAdmin table. Effective admins: " + JSON.stringify(getAdminChatIds()));
+  Logger.log("Admin DB (sumber utama). Effective admins: " + JSON.stringify(getAdminChatIds()));
 }
 
 function setupTestSendStart() {

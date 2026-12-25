@@ -12,10 +12,10 @@ export type TelegramConfig = {
 };
 
 export function getTelegramConfig(): TelegramConfig | null {
+  // Config minimal untuk kirim pesan: cukup token. Chat tujuan ditentukan per admin/subscriber.
   const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chatId) return null;
-  return { token, chatId };
+  if (!token) return null;
+  return { token, chatId: "" };
 }
 
 export function formatLeadMessage(lead: LeadNotification): string {
@@ -35,13 +35,12 @@ export async function sendTelegramMessage(
   extra?: Record<string, unknown>,
 ): Promise<TelegramNotificationResult> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = chatIdOverride || process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chatId) {
-    return {
-      ok: false,
-      skipped: true,
-      reason: "TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID belum diisi",
-    };
+  const chatId = String(chatIdOverride || "").trim();
+  if (!token) {
+    return { ok: false, skipped: true, reason: "TELEGRAM_BOT_TOKEN belum diisi" };
+  }
+  if (!chatId) {
+    return { ok: false, skipped: true, reason: "Chat ID tujuan kosong" };
   }
 
   try {

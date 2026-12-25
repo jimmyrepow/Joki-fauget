@@ -88,22 +88,15 @@ export const DEFAULT_BOT_PROMO = [
 
 export type BotStatus = {
   tokenConfigured: boolean;
-  chatIdConfigured: boolean;
   adminChatCount: number;
   siteUrl: string;
 };
 
 export function getBotStatus(): BotStatus {
   const token = process.env.TELEGRAM_BOT_TOKEN || "";
-  const chatId = process.env.TELEGRAM_CHAT_ID || "";
-  const adminChatIds = (process.env.ADMIN_CHAT_IDS || chatId)
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
   return {
     tokenConfigured: token.length > 10,
-    chatIdConfigured: chatId.length > 3,
-    adminChatCount: adminChatIds.length,
+    adminChatCount: 0, // diisi dari database oleh service
     siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
   };
 }
