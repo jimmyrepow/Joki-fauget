@@ -160,13 +160,31 @@ function handleCallback(cq) {
   var ctx = makeContext(chat, cq.from, cq.message && cq.message.message_thread_id);
   var messageId = cq.message && cq.message.message_id;
   var data = String(cq.data || "");
-  tgAnswerCallback(cq.id, "");
   try { registerSubscriber(ctx); } catch (e) { Logger.log("registerSubscriber cb: " + e); }
 
-  if (data === "c:chatid") { handleChatId(ctx, messageId); return; }
+  if (data === "c:chatid") { tgAnswerCallback(cq.id, ""); handleChatId(ctx, messageId); return; }
+
+  var missing = cfgMissing();
+  if (missing.length) {
+    tgAnswerCallback(cq.id, "Config belum lengkap");
+    send(ctx, configGuardMessage_());
+    return;
+  }
 
   var admin = isAdmin(ctx);
-  if (!admin) return;
+  if (!admin) {
+    // Diagnostik: bantu admin tahu kenapa tombol tidak jalan
+    var probe = sbSelect("BotAdmin", "select=id,chatId,username&limit=3");
+    if (!probe.ok) {
+      tgAnswerCallback(cq.id, "DB error");
+      send(ctx, "⚠️ Gagal cek admin di database: " + probe.error + "\n\nPastikan SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY benar (pakai secret key sb_secret_..., bukan anon).");
+      return;
+    }
+    tgAnswerCallback(cq.id, "Bukan admin");
+    send(ctx, "⚠️ Akun ini belum terdaftar sebagai admin.\nChat ID: " + ctx.chatId + (ctx.from && ctx.from.username ? "\nUsername: @" + ctx.from.username : "") + "\n\nMinta admin menambahkan akun ini di DB (BotAdmin), atau kirim /chatid ke admin.");
+    return;
+  }
+  tgAnswerCallback(cq.id, "");
 
   if (data === "x:close" || data === "x:cancel") {
     clearPendingAction(ctx.key);

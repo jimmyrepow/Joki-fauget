@@ -106,6 +106,12 @@ function normalizeCmd(text) {
   return String(text || "").trim().toLowerCase().replace(/@[\w_]+$/, "");
 }
 
+function configGuardMessage_() {
+  var missing = cfgMissing();
+  if (!missing.length) return "";
+  return "⚠️ Konfigurasi bot belum lengkap: " + missing.join(", ") + ".\n\nIsi Script Properties lalu jalankan setupDiagnose().";
+}
+
 function handleUpdate(update) {
   if (!update) return;
 
