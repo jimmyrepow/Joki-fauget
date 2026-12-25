@@ -94,7 +94,6 @@ function send(ctx, text, extra) {
 
 function showScreen(ctx, messageId, text, keyboard) {
   var extra = { reply_markup: keyboard };
-  if (ctx.threadId) extra.message_thread_id = ctx.threadId;
   if (messageId) {
     var res = tgEditMessage(ctx.chatId, messageId, text, extra);
     if (res && res.ok) return res;
@@ -106,6 +105,17 @@ function randomId(prefix) {
   return prefix + "_" + Utilities.getUuid().replace(/-/g, "").slice(0, 16);
 }
 
+
+function normalizeScope(value) {
+  var v = String(value || "all").trim().toLowerCase();
+  if (!v) return "all";
+  if (v === "semua" || v === "all") return "all";
+  if (v === "private" || v === "dm" || v === "privat") return "private";
+  if (v === "group" || v === "groups" || v === "grup") return "groups";
+  if (v === "topic" || v === "topics" || v === "topik" || v === "group_topic" || v === "group_topics") return "topics";
+  if (v === "chat") return "chat";
+  return v;
+}
 function scopeKey(chatId, threadId) {
   return String(chatId) + ":" + (threadId || 0);
 }

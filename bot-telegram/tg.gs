@@ -81,11 +81,34 @@ function tgEditMessage(chatId, messageId, text, extra) {
     chat_id: chatId,
     message_id: messageId,
     text: String(text || ""),
+    parse_mode: "HTML",
     disable_web_page_preview: true
   }, extra || {});
   var res = tgCall("editMessageText", payload);
-  if (!res.ok) {
-    // fallback: kirim pesan baru
+  if (res && res.ok === false) {
+    var desc = String(res.desc || "").toLowerCase();
+    if (desc.indexOf("message is not modified") !== -1) return { ok: true, result: null, notModified: true };
+  }
+  return res;
+}
+
+function tgAnswerCallback(id, text) {
+  return tgCall("answerCallbackQuery", { callback_query_id: id, text: text || "" });
+}
+
+function tgEditMessage(chatId, messageId, text, extra) {
+  var payload = Object.assign({
+    chat_id: chatId,
+    message_id: messageId,
+    text: String(text || ""),
+    disable_web_page_preview: true
+  }, extra || {});
+  var res = tgCall("editMessageText", payload);
+  if (res.ok) return res;
+  if (/message is not modified/i.test(res.desc)) {
+    return Object.assign({}, res, { ok: true });
+  }
+  if (/message to edit not found|message can't be edited|there is no text in the message to edit/i.test(res.desc)) {
     return tgSendMessage(chatId, text, extra);
   }
   return res;

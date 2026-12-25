@@ -34,7 +34,12 @@ function broadcastEditorText(state) {
 
 function handleBroadcastHome(ctx, messageId, notice) {
   var templates = listBroadcasts(12);
-  var topics = getTargets("topics", null, null);
+  var targets = getTargets("all", null, null);
+  var topics = targets.filter(function (target) { return !!target.threadId; });
+  var privateCount = targets.filter(function (target) { return target.type === "private"; }).length;
+  var groupCount = targets.filter(function (target) {
+    return (target.type === "group" || target.type === "supergroup") && !target.threadId;
+  }).length;
   var rows = templates.map(function (item) {
     return [
       { text: "📤 " + String(item.title || "").slice(0, 26), callback_data: "b:send_confirm:" + item.id },
@@ -48,9 +53,9 @@ function handleBroadcastHome(ctx, messageId, notice) {
   showScreen(ctx, messageId, [
     notice || "",
     "📢 Broadcast (template tersimpan: " + templates.length + ")",
-    "• Semua chat + grup + topik: " + getTargets("all").length,
-    "• DM privat: " + getTargets("private").length,
-    "• Grup biasa: " + getTargets("groups").length,
+    "• Semua chat + grup + topik: " + targets.length,
+    "• DM privat: " + privateCount,
+    "• Grup biasa: " + groupCount,
     "• Topik grup: " + topics.length,
     "",
     "Tekan 📤 untuk kirim, ✏️ edit, 🗑 hapus."

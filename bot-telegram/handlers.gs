@@ -154,6 +154,16 @@ function handlePendingAction(ctx, text) {
   return false;
 }
 
+function cbThrottle_(key, sec) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var k = "cbt:" + String(key).slice(0, 180);
+    if (cache.get(k)) return false;
+    cache.put(k, "1", sec || 3);
+    return true;
+  } catch (e) { return true; }
+}
+
 function handleCallback(cq) {
   var chat = cq.message && cq.message.chat;
   if (!chat) return;
@@ -161,6 +171,12 @@ function handleCallback(cq) {
   var messageId = cq.message && cq.message.message_id;
   var data = String(cq.data || "");
   try { registerSubscriber(ctx); } catch (e) { Logger.log("registerSubscriber cb: " + e); }
+
+  var fast = (data === "x:close" || data === "x:cancel" || data === "m:home" || data === "c:chatid");
+  if (!cbThrottle_(String(ctx.chatId) + ":" + String((cq.from && cq.from.id) || "0") + ":" + data + ":" + String(messageId || 0), fast ? 2 : 4)) {
+    tgAnswerCallback(cq.id, "Tunggu sebentar...");
+    return;
+  }
 
   if (data === "c:chatid") { tgAnswerCallback(cq.id, ""); handleChatId(ctx, messageId); return; }
 
@@ -173,22 +189,19 @@ function handleCallback(cq) {
 
   var admin = isAdmin(ctx);
   if (!admin) {
-    // Diagnostik: bantu admin tahu kenapa tombol tidak jalan
     var probe = sbSelect("BotAdmin", "select=id,chatId,username&limit=3");
     if (!probe.ok) {
       tgAnswerCallback(cq.id, "DB error");
-      send(ctx, "⚠️ Gagal cek admin di database: " + probe.error + "\n\nPastikan SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY benar (pakai secret key sb_secret_..., bukan anon).");
+      send(ctx, "?? Gagal cek admin di database: " + probe.error + "\n\nPastikan SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY benar (pakai secret key sb_secret_..., bukan anon).");
       return;
     }
     tgAnswerCallback(cq.id, "Bukan admin");
-    send(ctx, "⚠️ Akun ini belum terdaftar sebagai admin.\nChat ID: " + ctx.chatId + (ctx.from && ctx.from.username ? "\nUsername: @" + ctx.from.username : "") + "\n\nMinta admin menambahkan akun ini di DB (BotAdmin), atau kirim /chatid ke admin.");
+    send(ctx, "?? Tombol admin tidak aktif untuk akun ini.\nChat ID: " + ctx.chatId + (ctx.from && ctx.from.username ? "\nUsername: @" + ctx.from.username : "") + "\n\nAdmin terdaftar di DB BotAdmin. Tambahkan chatId/username ini lewat web admin atau /adminadd.");
     return;
   }
   tgAnswerCallback(cq.id, "");
 
-  if (data === "x:close" || data === "x:cancel") {
-    clearPendingAction(ctx.key);
-    if (data === "x:close") { tgDeleteMessage(ctx.chatId, messageId); return; }
+  if (data === "x:close") { tgDeleteMessage(ctx.chatId, messageId); return; }
     showScreen(ctx, messageId, "✅ Dibatalkan.", ik([[{ text: "🏠 Menu Utama", callback_data: "m:home" }]]));
     return;
   }
@@ -199,7 +212,12 @@ function handleCallback(cq) {
   if (data === "p:on" || data === "p:off") { upsertPromo({ enabled: data === "p:on" }); handlePromosi(ctx, "", null); return; }
   if (data === "p:broadcast_confirm") {
     var targets = getTargets("all");
-    showScreen(ctx, messageId, "📤 Kirim promo /start ke " + targets.length + " target?\n• Chat privat: " + getTargets("private").length + "\n• Grup biasa: " + getTargets("groups").length + "\n• Topik grup: " + getTargets("topics").length, ik([
+    var privateCount = targets.filter(function (target) { return target.type === "private"; }).length;
+    var groupCount = targets.filter(function (target) {
+      return (target.type === "group" || target.type === "supergroup") && !target.threadId;
+    }).length;
+    var topicCount = targets.filter(function (target) { return !!target.threadId; }).length;
+    showScreen(ctx, messageId, "📤 Kirim promo /start ke " + targets.length + " target?\n• Chat privat: " + privateCount + "\n• Grup biasa: " + groupCount + "\n• Topik grup: " + topicCount, ik([
       [{ text: "✅ Ya, Siarkan", callback_data: "p:broadcast" }, { text: "❌ Batal", callback_data: "p:home" }]
     ]));
     return;

@@ -38,8 +38,17 @@ function promoChannels(promo) {
 
 function registerSubscriber(ctx) {
   if (!ctx || !ctx.chatId) return;
+  try {
+    // throttle: jangan tulis DB tiap update (hemat latency/quota)
+    var cache = CacheService.getScriptCache();
+    var ck = "sub:" + scopeKey(ctx.chatId, ctx.threadId);
+    if (cache.get(ck)) return;
+    cache.put(ck, "1", 300);
+  } catch (e) {}
+
   var key = scopeKey(ctx.chatId, ctx.threadId);
   var payload = {
+    id: randomId("sub"),
     key: key,
     chatId: String(ctx.chatId),
     messageThreadId: ctx.threadId || null,
@@ -48,15 +57,21 @@ function registerSubscriber(ctx) {
     firstName: (ctx.from && ctx.from.first_name) || null,
     username: normalizeHandle(ctx.from && ctx.from.username),
     type: (ctx.chat && ctx.chat.type) || "private",
-    lastSeenAt: nowIso()
+    lastSeenAt: nowIso(),
+    createdAt: nowIso()
   };
-  // coba update dulu, kalau tidak ada insert
-  var upd = sbUpdate("BotSubscriber", "key=eq." + encodeURIComponent(key), payload);
-  if (upd.ok && Array.isArray(upd.data) && upd.data.length > 0) return;
-  var ins = sbInsert("BotSubscriber", [Object.assign({ id: randomId("sub"), createdAt: nowIso() }, payload)], false);
-  if (!ins.ok) {
-    // race condition: coba update lagi
-    sbUpdate("BotSubscriber", "key=eq." + encodeURIComponent(key), payload);
+  // upsert by key (lebih cepat & aman)
+  var up = sbUpsert("BotSubscriber", payload, "key");
+  if (!up.ok) {
+    // fallback lama
+    var upd = sbUpdate("BotSubscriber", "key=eq." + encodeURIComponent(key), {
+      chatId: payload.chatId, messageThreadId: payload.messageThreadId, isTopic: payload.isTopic,
+      chatTitle: payload.chatTitle, firstName: payload.firstName, username: payload.username,
+      type: payload.type, lastSeenAt: payload.lastSeenAt
+    });
+    if (!(upd.ok && Array.isArray(upd.data) && upd.data.length)) {
+      sbInsert("BotSubscriber", [payload], false);
+    }
   }
 }
 
@@ -99,6 +114,23 @@ function isAdmin(ctx) {
   var userId = (ctx.from && ctx.from.id) ? String(ctx.from.id) : null;
   var candidates = [];
   [chatId, userId].forEach(function (id) { if (id && candidates.indexOf(id) === -1) candidates.push(id); });
+
+  // cache cepat (mengurangi latency Supabase)
+  try {
+    var cache = CacheService.getScriptCache();
+    var ck = "adm:" + candidates.join(",") + ":" + (username || "");
+    var cv = cache.get(ck);
+    if (cv === "1") return true;
+    if (cv === "0") return false;
+    var result = isAdminUncached_(candidates, username, chatId, userId);
+    cache.put(ck, result ? "1" : "0", 120);
+    return result;
+  } catch (e) {
+    return isAdminUncached_(candidates, username, chatId, userId);
+  }
+}
+
+function isAdminUncached_(candidates, username, chatId, userId) {
   var envIds = cfgAdminIds();
   for (var i = 0; i < candidates.length; i++) {
     if (envIds.indexOf(candidates[i]) !== -1) {
@@ -106,24 +138,33 @@ function isAdmin(ctx) {
       return true;
     }
   }
+
+  // 1 query: ambil admin rows (jumlah kecil) lalu cocokkan lokal
+  var res = sbSelect("BotAdmin", "select=id,chatId,username&limit=200");
+  var rows = (res.ok && Array.isArray(res.data)) ? res.data : [];
   for (var j = 0; j < candidates.length; j++) {
-    var byChat = sbSelect("BotAdmin", "select=id,chatId,username&chatId=eq." + encodeURIComponent(candidates[j]) + "&limit=1");
-    if (byChat.ok && Array.isArray(byChat.data) && byChat.data.length) {
-      bindAdminIdentity(candidates[j], username);
-      return true;
+    for (var r = 0; r < rows.length; r++) {
+      if (rows[r].chatId && String(rows[r].chatId) === String(candidates[j])) {
+        bindAdminIdentity(candidates[j], username);
+        return true;
+      }
     }
   }
   if (username) {
-    var byUsername = sbSelect("BotAdmin", "select=id,chatId,username&username=ilike." + encodeURIComponent(username) + "&limit=1");
-    if (byUsername.ok && Array.isArray(byUsername.data) && byUsername.data.length) {
-      var row = byUsername.data[0];
-      if (!row.chatId) {
-        var bindId = userId || chatId;
-        sbUpdate("BotAdmin", "id=eq." + encodeURIComponent(row.id), { chatId: bindId, updatedAt: nowIso() });
+    for (var k = 0; k < rows.length; k++) {
+      var u = normalizeHandle(rows[k].username);
+      if (u && u === username) {
+        if (!rows[k].chatId) {
+          var bindId = userId || chatId;
+          sbUpdate("BotAdmin", "id=eq." + encodeURIComponent(rows[k].id), { chatId: String(bindId), username: username, updatedAt: nowIso() });
+        } else {
+          bindAdminIdentity(rows[k].chatId, username);
+        }
+        return true;
       }
-      return true;
     }
   }
+  // jika DB tidak bisa dibaca, fallback env sudah dicek di atas
   return false;
 }
 
@@ -216,40 +257,30 @@ function updateAdminChat(adminId, rawText) {
 }
 
 function getSubscribers(scope, targetChatId, targetThreadId) {
+  var rows = getKnownSubscribers();
+
+  // target spesifik
   if (scope === "chat" && targetChatId) {
     var id = String(targetChatId).trim();
     if (!/^-?\d{5,20}$/.test(id)) return [];
-    return [{ chatId: id, threadId: null, type: id.indexOf("-") === 0 ? "supergroup" : "private", label: id }];
+    return rows.filter(function (r) { return String(r.chatId) === id && !r.isTopic; }).length
+      ? rows.filter(function (r) { return String(r.chatId) === id && !r.isTopic; })
+      : [{ chatId: id, threadId: null, type: id.indexOf("-") === 0 ? "supergroup" : "private", label: id }];
   }
   if (scope === "topic" && targetChatId && targetThreadId) {
     var id2 = String(targetChatId).trim();
     var thread = Number(targetThreadId);
     if (!/^-?\d{5,20}$/.test(id2) || !isFinite(thread) || thread <= 0) return [];
-    return [{ chatId: id2, threadId: thread, type: "supergroup", label: id2 + "#" + thread }];
+    return rows.filter(function (r) { return String(r.chatId) === id2 && Number(r.threadId) === thread; }).length
+      ? rows.filter(function (r) { return String(r.chatId) === id2 && Number(r.threadId) === thread; })
+      : [{ chatId: id2, threadId: thread, type: "supergroup", label: id2 + "#" + thread }];
   }
-  var query = "select=chatId,messageThreadId,isTopic,type,chatTitle,firstName,username&limit=1000";
-  if (scope === "private") query += "&type=eq.private";
-  if (scope === "groups") query += "&type=in.(group,supergroup)&isTopic=eq.false";
-  if (scope === "topics") query += "&isTopic=eq.true";
-  var res = sbSelect("BotSubscriber", query);
-  var rows = (res.ok && Array.isArray(res.data)) ? res.data : [];
-  var seen = {};
-  var out = [];
-  rows.forEach(function (row) {
-    var chatId = String(row.chatId || "");
-    var threadId = (row.isTopic && row.messageThreadId) ? Number(row.messageThreadId) : null;
-    if (threadId && chatId.indexOf("-") !== 0) return;
-    var k = scopeKey(chatId, threadId);
-    if (seen[k]) return;
-    seen[k] = true;
-    out.push({
-      chatId: chatId,
-      threadId: threadId,
-      type: row.type || "private",
-      label: row.chatTitle || row.username || row.firstName || chatId
-    });
-  });
-  return out;
+
+  var v = normalizeScope(scope);
+  if (v === "private") return rows.filter(function (r) { return r.type === "private"; });
+  if (v === "groups") return rows.filter(function (r) { return r.type !== "private" && !r.isTopic; });
+  if (v === "topics" || v === "group_topic" || v === "group_topics") return rows.filter(function (r) { return !!r.isTopic; });
+  return rows; // all
 }
 
 function listBroadcasts(limit) {

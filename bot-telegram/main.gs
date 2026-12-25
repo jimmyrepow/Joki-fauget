@@ -16,6 +16,19 @@ function isValidSecret(e) {
   return got === CFG.WEBHOOK_SECRET;
 }
 
+function seenUpdate_(key, ttlSec) {
+  try {
+    if (!key) return false;
+    var cache = CacheService.getScriptCache();
+    var k = "seen:" + String(key).slice(0, 200);
+    if (cache.get(k)) return true;
+    cache.put(k, "1", ttlSec || 120);
+    return false;
+  } catch (e) {
+    return false;
+  }
+}
+
 function doPost(e) {
   try {
     if (!e || !e.postData || !e.postData.contents) {
@@ -25,10 +38,33 @@ function doPost(e) {
       return jsonOut({ ok: false, error: "forbidden" });
     }
     var update = JSON.parse(e.postData.contents);
+
+    // Dedupe: Telegram bisa retry webhook saat respons lambat.
+    if (update && update.update_id !== undefined && update.update_id !== null) {
+      if (seenUpdate_("upd:" + update.update_id, 300)) {
+        return jsonOut({ ok: true, duplicate: true });
+      }
+    }
+    // Dedupe callback_query (klik ganda / retry)
+    if (update && update.callback_query && update.callback_query.id) {
+      if (seenUpdate_("cq:" + update.callback_query.id, 300)) {
+        return jsonOut({ ok: true, duplicate: true });
+      }
+    }
+    // Dedupe message (retry webhook / double delivery)
+    var msg = update && (update.message || update.edited_message || update.channel_post);
+    if (msg && msg.chat && msg.message_id) {
+      var fp = "msg:" + msg.chat.id + ":" + msg.message_id + ":" + String(msg.date || "");
+      if (seenUpdate_(fp, 300)) {
+        return jsonOut({ ok: true, duplicate: true });
+      }
+    }
+
     handleUpdate(update);
     return jsonOut({ ok: true });
   } catch (err) {
     Logger.log("doPost error: " + err + "\n" + (err && err.stack));
+    // tetap 200 agar Telegram tidak retry terus-menerus (penyebab spam)
     return jsonOut({ ok: true, error: String(err && err.message ? err.message : err) });
   }
 }
@@ -120,26 +156,18 @@ function handleUpdate(update) {
     return;
   }
 
-  if (update.my_chat_member) {
+    if (update.my_chat_member) {
     var member = update.my_chat_member;
     var mchat = member.chat;
     if (!mchat || !mchat.id) return;
     var status = member.new_chat_member && member.new_chat_member.status;
     var oldStatus = member.old_chat_member && member.old_chat_member.status;
     var mctx = makeContext(mchat, member.from, null);
-    if (["member", "administrator", "creator"].indexOf(status) !== -1) {
+    if (["member","administrator","creator"].indexOf(status) !== -1) {
       try { registerSubscriber(mctx); } catch (e) { Logger.log("my_chat_member register: " + e); }
-      var newlyAdded = !oldStatus || ["left", "kicked"].indexOf(oldStatus) !== -1;
-      if (newlyAdded && (mchat.type === "group" || mchat.type === "supergroup")) {
-        var promo = getPromo();
-        send(mctx, [
-          "👋 Bot Joki Fauget aktif di grup ini.",
-          "Kirim /start atau /chatid di tiap topik agar topik tercatat sebagai target siaran.",
-          "Admin bisa buka panel lewat /menu lalu pilih 🧵 Topik."
-        ].join("\n"), { reply_markup: publicPromoKeyboard(promo) });
-      }
-    } else if (["left", "kicked"].indexOf(status) !== -1) {
-      removeSubscriberChat(mchat.id);
+      // jangan kirim pesan promosi otomatis (bisa jadi spam saat re-add/update). Cukup catat subscriber.
+    } else if (["left","kicked"].indexOf(status) !== -1) {
+      try { removeSubscriberChat(mchat.id); } catch (e2) {}
     }
     return;
   }
@@ -189,13 +217,10 @@ function handleUpdate(update) {
 
     var handled = handlePendingAction(ctx, text);
     if (handled) return;
-    if (!isPrivate && isPlainText) return;
-
-    // teks biasa dari admin (bukan command) tapi tidak ada pending action
-    if (isPlainText) {
-      send(ctx, "Gunakan menu/tombol atau ketik /menu.", { reply_markup: menuKeyboard() });
-      return;
-    }
+    // grup/topik: jangan balas pesan biasa agar tidak spam
+    if (!isPrivate) return;
+    // privat admin: jangan spam balasan untuk teks biasa (mis. klik reply keyboard)
+    if (isPlainText) return;
   }
 
   if (!admin) {
