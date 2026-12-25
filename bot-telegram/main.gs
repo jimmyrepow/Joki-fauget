@@ -102,6 +102,10 @@ var SCOPE_LABELS = {
 };
 
 // ---------- Update router ----------
+function normalizeCmd(text) {
+  return String(text || "").trim().toLowerCase().replace(/@[\w_]+$/, "");
+}
+
 function handleUpdate(update) {
   if (!update) return;
 
@@ -138,10 +142,11 @@ function handleUpdate(update) {
   if (!msg || !msg.chat) return;
   var ctx = makeContext(msg.chat, msg.from, msg.message_thread_id);
   var text = String(msg.text || msg.caption || "").trim();
+  var cmd = normalizeCmd(text);
 
   // /start & /chatid publik (tetap didaftarkan juga agar bisa broadcast)
-  if (text === "/start" || text.indexOf("/start ") === 0) { registerSubscriber(ctx); handleStart(ctx); return; }
-  if (text === "/chatid" || text.indexOf("/chatid ") === 0) { registerSubscriber(ctx); handleChatId(ctx); return; }
+  if (cmd === "/start" || text.indexOf("/start ") === 0) { registerSubscriber(ctx); handleStart(ctx); return; }
+  if (cmd === "/chatid" || cmd === "/id" || text.indexOf("/chatid ") === 0) { registerSubscriber(ctx); handleChatId(ctx); return; }
 
   try { registerSubscriber(ctx); } catch (e) { Logger.log("registerSubscriber: " + e); }
 
@@ -153,29 +158,38 @@ function handleUpdate(update) {
   }
   if (!text) return;
 
-  // tombol reply keyboard
-  if (text === "💬 Konsultasi") { handleStart(ctx); return; }
-  if (text === "🆔 Chat ID") { handleChatId(ctx); return; }
+  // tombol/pesan publik
+  if (text === "💬 Konsultasi" || cmd === "/konsultasi") { handleStart(ctx); return; }
+  if (text === "🆔 Chat ID" || text === "🆔 Chat ID Saya") { handleChatId(ctx); return; }
 
-  var isMenuCommand = (text === "/help" || text === "/menu" || text === "/admin" || text === "/admins" ||
-    text.indexOf("/admins ") === 0 || text === "/batal" || text.charAt(0) !== "/");
+  var isPlainText = text.charAt(0) !== "/";
+  var isMenuCommand = (cmd === "/help" || cmd === "/menu" || cmd === "/admin" || cmd === "/admins" ||
+    cmd.indexOf("/admins ") === 0 || cmd === "/batal" || cmd === "/cancel" || cmd === "/siaran" || cmd === "/broadcast" || isPlainText);
+
   if (isMenuCommand) {
     if (!admin) {
-      if (isPrivate || text === "/help") { handleStart(ctx); return; }
+      if (isPrivate || cmd === "/help") { handleStart(ctx); return; }
       return;
     }
-    if (text === "📋 Menu" || text === "/menu" || text === "/admin") { handleMenu(ctx, null); return; }
-    if (text === "📣 Promosi") { handlePromosi(ctx, "", null); return; }
-    if (text === "📢 Siaran") { handleBroadcastHome(ctx, null, ""); return; }
-    if (text === "👤 Admin" || text === "/admins" || text.indexOf("/admins ") === 0) { handleAdminList(ctx, null, ""); return; }
-    if (text === "🧵 Topik") { handleTopicsHome(ctx, null); return; }
-    if (text === "📩 Lead") { handleLeads(ctx, ["5"]); return; }
-    if (text === "📝 Review") { handleReviews(ctx); return; }
-    if (text === "⭐ Testimoni") { handleTestimonials(ctx, ["5"]); return; }
-    if (text === "/batal") { clearPendingAction(ctx.key); clearPendingReview(ctx.chatId); send(ctx, "✅ Dibatalkan.", { reply_markup: backKeyboard(false) }); return; }
+    if (text === "📋 Menu" || cmd === "/menu" || cmd === "/admin" || cmd === "/help") { handleMenu(ctx, null); return; }
+    if (text === "📣 Promosi" || text === "📢 Promosi" || cmd === "/promosi") { handlePromosi(ctx, "", null); return; }
+    if (text === "📢 Siaran" || text === "📣 Siaran" || cmd === "/siaran" || cmd === "/broadcast") { handleBroadcastHome(ctx, null, ""); return; }
+    if (text === "👤 Admin" || cmd === "/admins" || cmd.indexOf("/admins ") === 0) { handleAdminList(ctx, null, ""); return; }
+    if (text === "🧵 Topik" || cmd === "/topik" || cmd === "/topics") { handleTopicsHome(ctx, null); return; }
+    if (text === "📩 Lead" || cmd === "/leads" || cmd === "/lead") { handleLeads(ctx, ["5"]); return; }
+    if (text === "📝 Review" || cmd === "/reviews" || cmd === "/review") { handleReviews(ctx); return; }
+    if (text === "⭐ Testimoni" || cmd === "/testimoni") { handleTestimonials(ctx, ["5"]); return; }
+    if (cmd === "/batal" || cmd === "/cancel") { clearPendingAction(ctx.key); clearPendingReview(ctx.chatId); send(ctx, "✅ Dibatalkan.", { reply_markup: backKeyboard(false) }); return; }
+
     var handled = handlePendingAction(ctx, text);
     if (handled) return;
-    if (!isPrivate && text.charAt(0) !== "/") return;
+    if (!isPrivate && isPlainText) return;
+
+    // teks biasa dari admin (bukan command) tapi tidak ada pending action
+    if (isPlainText) {
+      send(ctx, "Gunakan menu/tombol atau ketik /menu.", { reply_markup: menuKeyboard() });
+      return;
+    }
   }
 
   if (!admin) {
@@ -184,11 +198,11 @@ function handleUpdate(update) {
     return;
   }
 
-  if (text.indexOf("/adminadd") === 0) { handleAdminList(ctx, null, addAdminChat(text.slice(9)).notice); return; }
-  if (text.indexOf("/adminremove") === 0) { handleAdminList(ctx, null, removeAdminChat(text.slice(12)).notice); return; }
-  if (text === "/promosi" || text.indexOf("/promosi ") === 0) { handlePromosi(ctx, text.replace(/^\/promosi\s*/i, ""), null); return; }
-  if (text === "/broadcast" || text.indexOf("/broadcast ") === 0) {
-    var arg = text.slice(10).trim().split(/\s+/);
+  if (cmd.indexOf("/adminadd") === 0) { handleAdminList(ctx, null, addAdminChat(text.slice(text.indexOf(" ") + 1)).notice); return; }
+  if (cmd.indexOf("/adminremove") === 0) { handleAdminList(ctx, null, removeAdminChat(text.slice(text.indexOf(" ") + 1)).notice); return; }
+  if (cmd === "/promosi" || cmd.indexOf("/promosi ") === 0) { handlePromosi(ctx, text.replace(/^\/promosi(@\w+)?\s*/i, ""), null); return; }
+  if (cmd === "/broadcast" || cmd.indexOf("/broadcast ") === 0) {
+    var arg = text.replace(/^\/broadcast(@\w+)?\s*/i, "").trim().split(/\s+/);
     if (arg[0] === "send" && arg[1]) {
       var tpl = getBroadcast(arg[1]);
       if (!tpl) { send(ctx, "Template broadcast tidak ditemukan."); return; }
@@ -196,13 +210,14 @@ function handleUpdate(update) {
     }
     handleBroadcastHome(ctx, null, ""); return;
   }
-  if (text.indexOf("/leads") === 0) { handleLeads(ctx, text.slice(6).trim().split(/\s+/).filter(Boolean)); return; }
-  if (text.indexOf("/reviews") === 0) { handleReviews(ctx); return; }
-  if (text.indexOf("/request") === 0) { handleRequest(ctx, text); return; }
-  if (text.indexOf("/testimoni") === 0) { handleTestimonials(ctx, text.slice(10).trim().split(/\s+/).filter(Boolean)); return; }
-  if (text === "/help") { handleStart(ctx); return; }
+  if (cmd === "/siaran" || cmd.indexOf("/siaran ") === 0) { handleBroadcastHome(ctx, null, ""); return; }
+  if (cmd.indexOf("/leads") === 0 || cmd.indexOf("/lead") === 0) { handleLeads(ctx, text.replace(/^\/leads?(@\w+)?\s*/i, "").trim().split(/\s+/).filter(Boolean)); return; }
+  if (cmd.indexOf("/reviews") === 0 || cmd.indexOf("/review") === 0) { handleReviews(ctx); return; }
+  if (cmd.indexOf("/request") === 0) { handleRequest(ctx, text); return; }
+  if (cmd.indexOf("/testimoni") === 0) { handleTestimonials(ctx, text.replace(/^\/testimoni(@\w+)?\s*/i, "").trim().split(/\s+/).filter(Boolean)); return; }
+  if (cmd === "/help") { handleStart(ctx); return; }
 
-  send(ctx, "Perintah tidak dikenal. Tekan 📋 Menu atau ketik /menu.", { reply_markup: backKeyboard(false) });
+  send(ctx, "Perintah tidak dikenal. Ketik /menu untuk membuka panel admin.", { reply_markup: backKeyboard(false) });
 }
 
 // ---------- Handlers ----------

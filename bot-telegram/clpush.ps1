@@ -1,7 +1,9 @@
 param(
   [switch]$Force,
   [switch]$Open,
-  [switch]$Confirm
+  [switch]$Confirm,
+  [string]$DeployId = "",
+  [switch]$SkipDeploy
 )
 
 $ErrorActionPreference = "Stop"
@@ -26,9 +28,13 @@ $scriptId = [string]$clasp.scriptId
 if ([string]::IsNullOrWhiteSpace($scriptId)) {
   throw "scriptId kosong di .clasp.json"
 }
+if ([string]::IsNullOrWhiteSpace($DeployId) -and $clasp.PSObject.Properties.Name -contains "deploymentId") {
+  $DeployId = [string]$clasp.deploymentId
+}
 
 Write-Step "Project: $root"
 Write-Step "Script ID: $scriptId"
+if ($DeployId) { Write-Step "Deployment ID: $DeployId" } else { Write-Warn "Deployment ID kosong (akan push saja, tanpa redeploy web app)." }
 
 # Cek login clasp
 $loginOk = $true
@@ -55,7 +61,7 @@ if ($LASTEXITCODE -ne 0) {
 
 # Default: langsung push (tanpa prompt). Pakai -Confirm bila ingin konfirmasi.
 if ($Confirm -and -not $Force) {
-  $answer = Read-Host "Push ke Apps Script ID ini? (y/N)"
+  $answer = Read-Host "Push + deploy ke Apps Script ID ini? (y/N)"
   if ($answer -notin @("y", "Y", "yes", "YES")) {
     Write-Warn "Dibatalkan."
     exit 0
@@ -65,13 +71,25 @@ if ($Confirm -and -not $Force) {
 Write-Step "Push ke Apps Script..."
 & clasp push -f
 if ($LASTEXITCODE -ne 0) { throw "clasp push gagal." }
-
 Write-Ok "Push selesai."
-Write-Host "Langkah berikutnya di Apps Script editor:" -ForegroundColor Gray
-Write-Host "  1. Isi Script Properties: TELEGRAM_BOT_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SITE_URL (opsional: WEBHOOK_SECRET, WEBAPP_URL)" -ForegroundColor Gray
-Write-Host "  2. Deploy Web App (Execute as Me, Who has access: Anyone)" -ForegroundColor Gray
-Write-Host "  3. Jalankan setupDiagnose() lalu setupSetWebhook()" -ForegroundColor Gray
-Write-Host "  4. Promo/admin/broadcast dikelola dari DB (web admin / menu bot), bukan hardcode di script." -ForegroundColor Gray
+
+if (-not $SkipDeploy -and $DeployId) {
+  $desc = "auto deploy bot telegram " + (Get-Date -Format "yyyy-MM-dd HH:mm:ss")
+  Write-Step "Deploy web app (update aktif)..."
+  & clasp deploy -i $DeployId -d $desc
+  if ($LASTEXITCODE -ne 0) {
+    Write-Warn "Deploy gagal. Kode sudah ter-push; deploy manual dari Apps Script editor atau jalankan: clasp deploy -i $DeployId -d `"manual deploy`""
+  } else {
+    Write-Ok "Deploy selesai. Web app deployment diperbarui."
+  }
+} else {
+  Write-Warn "Lewati deploy otomatis."
+}
+
+Write-Host "Catatan:" -ForegroundColor Gray
+Write-Host "  - Script Properties wajib: TELEGRAM_BOT_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SITE_URL" -ForegroundColor Gray
+Write-Host "  - Promo/admin/broadcast dikelola dari DB (web admin / menu bot), bukan hardcode." -ForegroundColor Gray
+Write-Host "  - Webhook Telegram harus menunjuk URL /exec deployment ini." -ForegroundColor Gray
 
 if ($Open) {
   Write-Step "Membuka Apps Script editor..."
