@@ -223,32 +223,52 @@ export async function getBroadcastTargets(
   targetChatId: string | null = null,
   targetThreadId: number | null = null,
 ): Promise<BroadcastTarget[]> {
+  // Target manual tetap bisa dipakai walau belum tercatat di BotSubscriber.
+  if (scope === "chat" && targetChatId) {
+    const id = targetChatId.trim();
+    if (!/^-?\d{5,20}$/.test(id)) return [];
+    return [{ chatId: id, messageThreadId: null }];
+  }
+  if (scope === "topic" && targetChatId && targetThreadId) {
+    const id = targetChatId.trim();
+    const thread = Number(targetThreadId);
+    if (!/^-?\d{5,20}$/.test(id) || !Number.isInteger(thread) || thread <= 0) return [];
+    return [{ chatId: id, messageThreadId: thread }];
+  }
+
   const where =
     scope === "private"
-      ? { isTopic: false }
-      : scope === "topics"
-        ? { isTopic: true }
-        : scope === "chat" && targetChatId
-          ? { chatId: targetChatId }
-          : scope === "topic" && targetChatId && targetThreadId
-            ? { chatId: targetChatId, messageThreadId: targetThreadId }
-            : {};
+      ? { type: "private" }
+      : scope === "groups"
+        ? { type: { in: ["group", "supergroup"] }, isTopic: false }
+        : scope === "topics"
+          ? { isTopic: true }
+          : scope === "chat" && targetChatId
+            ? { chatId: targetChatId, isTopic: false }
+            : scope === "topic" && targetChatId && targetThreadId
+              ? { chatId: targetChatId, messageThreadId: targetThreadId, isTopic: true }
+              : {};
+
   const rows = await prisma.botSubscriber.findMany({
     where,
-    select: { chatId: true, messageThreadId: true, isTopic: true },
+    select: { chatId: true, messageThreadId: true, isTopic: true, type: true },
   });
   const seen = new Set<string>();
   return rows
     .map((row) => ({
       chatId: row.chatId,
       messageThreadId: row.isTopic ? row.messageThreadId : null,
+      type: row.type,
     }))
     .filter((row) => {
+      // Topik harus punya threadId dan chat grup.
+      if (row.messageThreadId && !row.chatId.startsWith("-")) return false;
       const key = `${row.chatId}:${row.messageThreadId ?? 0}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
-    });
+    })
+    .map(({ chatId, messageThreadId }) => ({ chatId, messageThreadId }));
 }
 
 export async function broadcastPromo(broadcastId?: string): Promise<{

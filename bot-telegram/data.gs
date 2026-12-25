@@ -1,0 +1,379 @@
+// Akses data Supabase (tabel Prisma) untuk bot Apps Script.
+
+function getPromo() {
+  var res = sbSelect("BotPromo", "select=*&id=eq.default&limit=1");
+  if (res.ok && Array.isArray(res.data) && res.data[0]) return res.data[0];
+  // buat default bila belum ada
+  var payload = {
+    id: "default",
+    message: CFG.DEFAULT_PROMO,
+    ctaUrl: null,
+    instagramUrl: CFG.DEFAULT_INSTAGRAM_URL,
+    whatsapp: CFG.DEFAULT_WHATSAPP,
+    enabled: true,
+    updatedAt: nowIso()
+  };
+  var up = sbUpsert("BotPromo", payload, "id");
+  if (up.ok && Array.isArray(up.data) && up.data[0]) return up.data[0];
+  return payload;
+}
+
+function upsertPromo(patch) {
+  var current = getPromo();
+  var payload = Object.assign({}, current, patch || {}, { id: "default", updatedAt: nowIso() });
+  // hapus field yang tidak ada di tabel
+  delete payload.createdAt;
+  var res = sbUpsert("BotPromo", payload, "id");
+  return res.ok ? (Array.isArray(res.data) ? res.data[0] : payload) : null;
+}
+
+function promoChannels(promo) {
+  promo = promo || {};
+  return {
+    instagramUrl: normalizeInstagramUrl(promo.instagramUrl),
+    whatsapp: normalizeWhatsapp(promo.whatsapp || CFG.DEFAULT_WHATSAPP),
+    ctaUrl: promo.ctaUrl && isTelegramSafeUrl(promo.ctaUrl) ? promo.ctaUrl : null
+  };
+}
+
+function registerSubscriber(ctx) {
+  if (!ctx || !ctx.chatId) return;
+  var key = scopeKey(ctx.chatId, ctx.threadId);
+  var payload = {
+    key: key,
+    chatId: String(ctx.chatId),
+    messageThreadId: ctx.threadId || null,
+    isTopic: !!ctx.isTopic,
+    chatTitle: (ctx.chat && ctx.chat.title) || null,
+    firstName: (ctx.from && ctx.from.first_name) || null,
+    username: normalizeHandle(ctx.from && ctx.from.username),
+    type: (ctx.chat && ctx.chat.type) || "private",
+    lastSeenAt: nowIso()
+  };
+  // coba update dulu, kalau tidak ada insert
+  var upd = sbUpdate("BotSubscriber", "key=eq." + encodeURIComponent(key), payload);
+  if (upd.ok && Array.isArray(upd.data) && upd.data.length > 0) return;
+  var ins = sbInsert("BotSubscriber", [Object.assign({ id: randomId("sub"), createdAt: nowIso() }, payload)], false);
+  if (!ins.ok) {
+    // race condition: coba update lagi
+    sbUpdate("BotSubscriber", "key=eq." + encodeURIComponent(key), payload);
+  }
+}
+
+function removeSubscriberChat(chatId) {
+  if (!chatId) return;
+  sbDelete("BotSubscriber", "chatId=eq." + encodeURIComponent(String(chatId)));
+}
+
+function getAdminChatIds() {
+  var ids = {};
+  cfgAdminIds().forEach(function (id) { ids[String(id)] = true; });
+  var res = sbSelect("BotAdmin", "select=chatId&chatId=not.is.null&limit=500");
+  if (res.ok && Array.isArray(res.data)) {
+    res.data.forEach(function (row) { if (row && row.chatId) ids[String(row.chatId)] = true; });
+  }
+  return Object.keys(ids);
+}
+
+function syncEnvAdmins() {
+  var ids = cfgAdminIds().filter(function (id) { return /^\d{5,20}$/.test(id); });
+  ids.forEach(function (chatId) {
+    var existing = sbSelect("BotAdmin", "select=id&chatId=eq." + encodeURIComponent(chatId) + "&limit=1");
+    if (existing.ok && Array.isArray(existing.data) && existing.data.length) return;
+    sbInsert("BotAdmin", [{
+      id: randomId("adm"),
+      chatId: chatId,
+      label: "Admin dari ADMIN_CHAT_IDS",
+      createdAt: nowIso(),
+      updatedAt: nowIso()
+    }], false);
+  });
+}
+
+function bindAdminIdentity(chatId, username) {
+  if (!chatId || !username) return;
+  var res = sbSelect("BotAdmin", "select=id,username&chatId=eq." + encodeURIComponent(String(chatId)) + "&limit=1");
+  if (!res.ok || !Array.isArray(res.data) || !res.data[0]) return;
+  var row = res.data[0];
+  if (row.username === username) return;
+  sbUpdate("BotAdmin", "id=eq." + encodeURIComponent(row.id), { username: username, updatedAt: nowIso() });
+}
+
+function isAdmin(ctx) {
+  var username = normalizeHandle(ctx.from && ctx.from.username);
+  var chatId = String(ctx.chatId || "");
+  var userId = (ctx.from && ctx.from.id) ? String(ctx.from.id) : null;
+  var candidates = [];
+  [chatId, userId].forEach(function (id) { if (id && candidates.indexOf(id) === -1) candidates.push(id); });
+  var envIds = cfgAdminIds();
+  for (var i = 0; i < candidates.length; i++) {
+    if (envIds.indexOf(candidates[i]) !== -1) {
+      bindAdminIdentity(candidates[i], username);
+      return true;
+    }
+  }
+  for (var j = 0; j < candidates.length; j++) {
+    var byChat = sbSelect("BotAdmin", "select=id,chatId,username&chatId=eq." + encodeURIComponent(candidates[j]) + "&limit=1");
+    if (byChat.ok && Array.isArray(byChat.data) && byChat.data.length) {
+      bindAdminIdentity(candidates[j], username);
+      return true;
+    }
+  }
+  if (username) {
+    var byUsername = sbSelect("BotAdmin", "select=id,chatId,username&username=ilike." + encodeURIComponent(username) + "&limit=1");
+    if (byUsername.ok && Array.isArray(byUsername.data) && byUsername.data.length) {
+      var row = byUsername.data[0];
+      if (!row.chatId) {
+        var bindId = userId || chatId;
+        sbUpdate("BotAdmin", "id=eq." + encodeURIComponent(row.id), { chatId: bindId, updatedAt: nowIso() });
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+function listAdmins() {
+  var res = sbSelect("BotAdmin", "select=id,chatId,username,label&order=createdAt.asc&limit=200");
+  return (res.ok && Array.isArray(res.data)) ? res.data : [];
+}
+
+function listSubscribers(limit) {
+  var res = sbSelect("BotSubscriber", "select=key,chatId,messageThreadId,isTopic,chatTitle,firstName,username,type,lastSeenAt&order=lastSeenAt.desc&limit=" + (limit || 40));
+  return (res.ok && Array.isArray(res.data)) ? res.data : [];
+}
+
+function addAdminChat(rawText) {
+  var parts = String(rawText || "").trim().split(/\s+/);
+  var raw = String(parts[0] || "").replace(/^@/, "");
+  var label = parts.slice(1).join(" ").slice(0, 80) || null;
+  var isId = /^\d{5,20}$/.test(raw);
+  var username = !isId ? normalizeHandle(raw) : null;
+  if (!isId && !username) return { ok: false, notice: "⚠️ Masukkan Chat ID (5-20 digit) atau @username Telegram." };
+  var chatId = isId ? raw : null;
+  if (!chatId && username) {
+    var chat = tgGetChat("@" + username);
+    if (chat.ok && chat.result && chat.result.id) chatId = String(chat.result.id);
+  }
+  var existing = null;
+  if (chatId) {
+    var ex1 = sbSelect("BotAdmin", "select=id,chatId,username&chatId=eq." + encodeURIComponent(chatId) + "&limit=1");
+    if (ex1.ok && ex1.data && ex1.data[0]) existing = ex1.data[0];
+  }
+  if (!existing && username) {
+    var ex2 = sbSelect("BotAdmin", "select=id,chatId,username&username=ilike." + encodeURIComponent(username) + "&limit=1");
+    if (ex2.ok && ex2.data && ex2.data[0]) existing = ex2.data[0];
+  }
+  var payload = { updatedAt: nowIso() };
+  if (chatId) payload.chatId = chatId;
+  if (username) payload.username = username;
+  if (label) payload.label = label;
+  var res;
+  if (existing) {
+    res = sbUpdate("BotAdmin", "id=eq." + encodeURIComponent(existing.id), payload);
+  } else {
+    res = sbInsert("BotAdmin", [Object.assign({ id: randomId("adm"), createdAt: nowIso() }, payload)], false);
+  }
+  if (!res.ok) return { ok: false, notice: "Gagal menambah admin: " + res.error };
+  if (chatId) {
+    tgSendMessage(chatId, "✅ Anda sekarang admin bot Joki Fauget. Ketik /menu untuk mulai.");
+  }
+  return { ok: true, notice: chatId
+    ? "✅ Admin " + (username ? "@" + username + " (" + chatId + ")" : chatId) + " tersimpan."
+    : "✅ @" + username + " tersimpan. Chat ID akan terisi saat akun itu kirim pesan ke bot." };
+}
+
+function removeAdminChat(target) {
+  target = String(target || "").trim().replace(/^@/, "");
+  if (!/^[a-zA-Z0-9_-]{5,40}$/.test(target)) return { ok: false, notice: "⚠️ Format hapus: /adminremove <chatId|@username|id>" };
+  var res = sbDelete("BotAdmin", "or=(id.eq." + encodeURIComponent(target) + ",chatId.eq." + encodeURIComponent(target) + ",username.ilike." + encodeURIComponent(target) + ")");
+  if (!res.ok) return { ok: false, notice: "Gagal menghapus admin: " + res.error };
+  if (!res.data || !res.data.length) return { ok: false, notice: "⚠️ Admin tidak ditemukan." };
+  var row = res.data[0];
+  return { ok: true, notice: "✅ Admin " + (row.username ? "@" + row.username : row.chatId || target) + " dihapus." };
+}
+
+function updateAdminChat(adminId, rawText) {
+  var existingRes = sbSelect("BotAdmin", "select=id,chatId,username,label&id=eq." + encodeURIComponent(adminId) + "&limit=1");
+  var existing = (existingRes.ok && existingRes.data && existingRes.data[0]) ? existingRes.data[0] : null;
+  if (!existing) return { ok: false, notice: "⚠️ Admin tidak ditemukan." };
+  var text = String(rawText || "").trim();
+  var parts = text.split("|");
+  var main = parts[0].trim();
+  var label = parts.slice(1).join("|").trim();
+  var tokens = main ? main.split(/\s+/) : [];
+  var chatId = existing.chatId;
+  var username = existing.username;
+  for (var i = 0; i < tokens.length; i++) {
+    var token = tokens[i];
+    var clean = token.replace(/^@/, "");
+    if (token === "-") { username = null; continue; }
+    if (/^-?\d{5,20}$/.test(clean)) { chatId = clean; continue; }
+    var handle = normalizeHandle(clean);
+    if (!handle) return { ok: false, notice: "⚠️ Token tidak valid. Contoh: @jimmyyran 7870070178 | Admin utama" };
+    username = handle;
+  }
+  var payload = { username: username || null, updatedAt: nowIso() };
+  if (chatId) payload.chatId = chatId;
+  if (label) payload.label = label.slice(0, 80);
+  var res = sbUpdate("BotAdmin", "id=eq." + encodeURIComponent(existing.id), payload);
+  if (!res.ok) return { ok: false, notice: "Gagal memperbarui admin: " + res.error };
+  return { ok: true, notice: "✅ Admin diperbarui: " + (username ? "@" + username : "") + (chatId ? " / " + chatId : "") };
+}
+
+function getSubscribers(scope, targetChatId, targetThreadId) {
+  if (scope === "chat" && targetChatId) {
+    var id = String(targetChatId).trim();
+    if (!/^-?\d{5,20}$/.test(id)) return [];
+    return [{ chatId: id, threadId: null, type: id.indexOf("-") === 0 ? "supergroup" : "private", label: id }];
+  }
+  if (scope === "topic" && targetChatId && targetThreadId) {
+    var id2 = String(targetChatId).trim();
+    var thread = Number(targetThreadId);
+    if (!/^-?\d{5,20}$/.test(id2) || !isFinite(thread) || thread <= 0) return [];
+    return [{ chatId: id2, threadId: thread, type: "supergroup", label: id2 + "#" + thread }];
+  }
+  var query = "select=chatId,messageThreadId,isTopic,type,chatTitle,firstName,username&limit=1000";
+  if (scope === "private") query += "&type=eq.private";
+  if (scope === "groups") query += "&type=in.(group,supergroup)&isTopic=eq.false";
+  if (scope === "topics") query += "&isTopic=eq.true";
+  var res = sbSelect("BotSubscriber", query);
+  var rows = (res.ok && Array.isArray(res.data)) ? res.data : [];
+  var seen = {};
+  var out = [];
+  rows.forEach(function (row) {
+    var chatId = String(row.chatId || "");
+    var threadId = (row.isTopic && row.messageThreadId) ? Number(row.messageThreadId) : null;
+    if (threadId && chatId.indexOf("-") !== 0) return;
+    var k = scopeKey(chatId, threadId);
+    if (seen[k]) return;
+    seen[k] = true;
+    out.push({
+      chatId: chatId,
+      threadId: threadId,
+      type: row.type || "private",
+      label: row.chatTitle || row.username || row.firstName || chatId
+    });
+  });
+  return out;
+}
+
+function listBroadcasts(limit) {
+  var res = sbSelect("BotBroadcast", "select=*&order=updatedAt.desc&limit=" + (limit || 12));
+  return (res.ok && Array.isArray(res.data)) ? res.data : [];
+}
+
+function getBroadcast(id) {
+  var res = sbSelect("BotBroadcast", "select=*&id=eq." + encodeURIComponent(id) + "&limit=1");
+  return (res.ok && res.data && res.data[0]) ? res.data[0] : null;
+}
+
+function saveBroadcast(state, sendAfter) {
+  if (!state.title || !state.message) return { ok: false, error: "Judul dan pesan wajib diisi." };
+  if ((state.scope === "chat" || state.scope === "topic") && !state.targetChatId) return { ok: false, error: "Chat/Group ID wajib diisi untuk target ini." };
+  if (state.scope === "topic" && !state.targetThreadId) return { ok: false, error: "Topic ID wajib diisi untuk target topik." };
+  var payload = {
+    title: String(state.title).slice(0, 80),
+    message: String(state.message).slice(0, 3000),
+    ctaUrl: state.ctaUrl || null,
+    scope: state.scope || "all",
+    targetChatId: (state.scope === "chat" || state.scope === "topic") ? state.targetChatId : null,
+    targetThreadId: state.scope === "topic" ? Number(state.targetThreadId) : null,
+    enabled: true,
+    updatedAt: nowIso()
+  };
+  var res;
+  if (state.id) {
+    res = sbUpdate("BotBroadcast", "id=eq." + encodeURIComponent(state.id), payload);
+  } else {
+    res = sbInsert("BotBroadcast", [Object.assign({ id: randomId("bc"), createdAt: nowIso(), sentCount: 0 }, payload)], false);
+  }
+  if (!res.ok) return { ok: false, error: res.error };
+  var row = (Array.isArray(res.data) && res.data[0]) ? res.data[0] : Object.assign({}, payload, { id: state.id });
+  return { ok: true, row: row };
+}
+
+function deleteBroadcast(id) {
+  return sbDelete("BotBroadcast", "id=eq." + encodeURIComponent(id));
+}
+
+function bumpBroadcastSent(id, sent) {
+  var row = getBroadcast(id);
+  if (!row) return;
+  sbUpdate("BotBroadcast", "id=eq." + encodeURIComponent(id), {
+    sentCount: Number(row.sentCount || 0) + Number(sent || 0),
+    lastSentAt: nowIso(),
+    updatedAt: nowIso()
+  });
+}
+
+function createReviewRequest(clientName, contact) {
+  var token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "").slice(0, 8);
+  var message = "Halo " + clientName + "! Boleh minta review singkat untuk layanan Joki Fauget? Terima kasih 🙏";
+  var res = sbInsert("ReviewRequest", [{
+    id: randomId("rr"),
+    token: token,
+    clientName: clientName,
+    contact: contact,
+    channel: "telegram",
+    message: message,
+    status: "SENT",
+    sentAt: nowIso(),
+    createdAt: nowIso(),
+    updatedAt: nowIso()
+  }], false);
+  if (!res.ok) return { ok: false, error: res.error };
+  return { ok: true, row: Array.isArray(res.data) ? res.data[0] : null };
+}
+
+function getReviewRequest(id) {
+  var res = sbSelect("ReviewRequest", "select=id,clientName,status,token&id=eq." + encodeURIComponent(id) + "&limit=1");
+  return (res.ok && res.data && res.data[0]) ? res.data[0] : null;
+}
+
+function markReviewRequestReplied(id) {
+  sbUpdate("ReviewRequest", "id=eq." + encodeURIComponent(id), { status: "REPLIED", respondedAt: nowIso(), updatedAt: nowIso() });
+}
+
+function insertTestimonial(payload) {
+  return sbInsert("Testimonial", [Object.assign({ id: randomId("tes"), createdAt: nowIso(), updatedAt: nowIso() }, payload)], false);
+}
+
+function leadsText(args) {
+  var limit = Math.max(1, Math.min(20, Number((args && args[0]) || 5)));
+  var res = sbSelect("Lead", "select=id,detail,status,createdAt&order=createdAt.desc&limit=" + limit);
+  if (!res.ok) return "Gagal memuat lead: " + res.error;
+  var data = res.data || [];
+  if (!data.length) return "Belum ada lead.";
+  var lines = data.map(function (lead, idx) {
+    var date = lead.createdAt ? Utilities.formatDate(new Date(lead.createdAt), "Asia/Jakarta", "dd/MM/yyyy HH:mm") : "-";
+    var detail = String(lead.detail || "");
+    if (detail.length > 220) detail = detail.slice(0, 220) + "...";
+    return (idx + 1) + ". [" + (lead.status || "NEW") + "] " + date + "\n" + escapeHtml(detail);
+  });
+  return "📩 " + data.length + " lead terbaru:\n\n" + lines.join("\n\n");
+}
+
+function testimonialsText(args) {
+  var limit = Math.max(1, Math.min(20, Number((args && args[0]) || 5)));
+  var res = sbSelect("Testimonial", "select=id,clientName,rating,content,published&order=createdAt.desc&limit=" + limit);
+  if (!res.ok) return "Gagal memuat testimoni: " + res.error;
+  var data = res.data || [];
+  if (!data.length) return "Belum ada testimoni.";
+  var lines = data.map(function (item, idx) {
+    return (idx + 1) + ". " + escapeHtml(item.clientName) + " (" + item.rating + "/5, " + (item.published ? "tayang" : "tersembunyi") + ")\n" + escapeHtml(String(item.content || "").slice(0, 200));
+  });
+  return "⭐ " + data.length + " testimoni terbaru:\n\n" + lines.join("\n\n");
+}
+
+function reviewsText() {
+  var res = sbSelect("ReviewRequest", "select=id,token,clientName,contact,channel,status&order=createdAt.desc&limit=20");
+  if (!res.ok) return "Gagal memuat review: " + res.error;
+  var data = res.data || [];
+  if (!data.length) return "Belum ada permintaan review.";
+  var lines = data.map(function (item, idx) {
+    var link = siteUrlForTelegram("/review/" + item.token) || (CFG.SITE_URL + "/review/" + item.token);
+    return (idx + 1) + ". " + escapeHtml(item.clientName) + " • " + item.channel + " • " + item.status + "\nTautan: " + link + "\nID: " + item.id;
+  });
+  return "📝 Permintaan review:\n\n" + lines.join("\n\n");
+}
