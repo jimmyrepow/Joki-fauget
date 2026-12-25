@@ -302,7 +302,7 @@ export function BotPanel({
                 className="input"
                 value={instagramUrl}
                 onChange={(event) => setInstagramUrl(event.target.value)}
-                placeholder="https://www.instagram.com/jokii.tugas.pdg/"
+                placeholder="https://www.instagram.com/kawannugas.id/"
               />
             </div>
             <div>

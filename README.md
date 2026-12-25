@@ -1,4 +1,4 @@
-﻿# Joki Fauget (Next.js + Supabase + Prisma)
+﻿# KawanNugas (Next.js + Supabase + Prisma)
 
 Website landing page + form konsultasi minimalis, panel admin untuk kelola Lead, Testimoni, Review Request, dan Portfolio, serta bot Telegram untuk notifikasi & review foto.
 

@@ -366,7 +366,7 @@ function handleCallback(cq) {
       promo_text: "✏️ Kirim teks promosi baru (10-3000 karakter):",
       promo_url: "🔗 Kirim URL tombol CTA publik (http/https), atau '-' untuk reset:",
       promo_wa: "📱 Kirim nomor WhatsApp admin, contoh: 083186076296",
-      promo_ig: "📷 Kirim URL Instagram, contoh: https://www.instagram.com/jokii.tugas.pdg/",
+      promo_ig: "📷 Kirim URL Instagram, contoh: https://www.instagram.com/kawannugas.id/",
       promo_auto_time: "🕛 Kirim jam auto-siaran harian (WIB, format 24 jam). Contoh: 12:00",
       admin_add: "➕ Kirim @username atau Chat ID admin baru, contoh: @jimmyyran",
       admin_remove: "➖ Kirim Chat ID atau @username admin yang ingin dihapus:",

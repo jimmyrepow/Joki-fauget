@@ -20,7 +20,7 @@ export function getTelegramConfig(): TelegramConfig | null {
 
 export function formatLeadMessage(lead: LeadNotification): string {
   return [
-    "📩 LEAD BARU - Joki Fauget",
+    "📩 LEAD BARU - KawanNugas",
     "",
     `ID: ${lead.id}`,
     "",

@@ -215,7 +215,7 @@ function addAdminChat(rawText) {
   }
   if (!res.ok) return { ok: false, notice: "Gagal menambah admin: " + res.error };
   if (chatId) {
-    tgSendMessage(chatId, "✅ Anda sekarang admin bot Joki Fauget. Ketik /menu untuk mulai.");
+    tgSendMessage(chatId, "✅ Anda sekarang admin bot KawanNugas. Ketik /menu untuk mulai.");
   }
   return { ok: true, notice: chatId
     ? "✅ Admin " + (username ? "@" + username + " (" + chatId + ")" : chatId) + " tersimpan."
@@ -390,7 +390,7 @@ function bumpBroadcastSent(id, sent) {
 
 function createReviewRequest(clientName, contact) {
   var token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "").slice(0, 8);
-  var message = "Halo " + clientName + "! Boleh minta review singkat untuk layanan Joki Fauget? Terima kasih 🙏";
+  var message = "Halo " + clientName + "! Boleh minta review singkat untuk layanan KawanNugas? Terima kasih 🙏";
   var res = sbInsert("ReviewRequest", [{
     id: randomId("rr"),
     token: token,

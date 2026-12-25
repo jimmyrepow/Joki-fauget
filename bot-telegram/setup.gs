@@ -73,7 +73,7 @@ function setupTestSendStart() {
   if (!admins.length) throw new Error("Tidak ada admin chat ID.");
   var promo = getPromo();
   admins.forEach(function (chatId) {
-    tgSendMessage(chatId, "✅ Test bot Joki Fauget (Apps Script).\nScript ID: " + ScriptApp.getScriptId(), { reply_markup: menuKeyboard() });
+    tgSendMessage(chatId, "✅ Test bot KawanNugas (Apps Script).\nScript ID: " + ScriptApp.getScriptId(), { reply_markup: menuKeyboard() });
   });
 }
 
@@ -147,7 +147,7 @@ function setupInstallMenu() {
 
 function onOpen() {
   try {
-    SpreadsheetApp.getUi().createMenu("Joki Bot")
+    SpreadsheetApp.getUi().createMenu("KawanNugas Bot")
       .addItem("Diagnosa", "setupDiagnose")
       .addItem("Set Webhook", "setupSetWebhook")
       .addItem("Webhook Info", "setupWebhookInfo")

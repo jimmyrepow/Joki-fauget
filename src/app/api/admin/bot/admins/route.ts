@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     if (admin.chatId) {
       await sendPromoToChat(
         admin.chatId,
-        "✅ Anda terdaftar sebagai admin bot Joki Fauget. Tekan 📊 Menu atau ketik /menu untuk mulai.",
+        "✅ Anda terdaftar sebagai admin bot KawanNugas. Tekan 📊 Menu atau ketik /menu untuk mulai.",
         null,
       ).catch(() => undefined);
     }

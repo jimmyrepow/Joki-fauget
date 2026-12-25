@@ -1,4 +1,4 @@
-export const DEFAULT_INSTAGRAM_URL = "https://www.instagram.com/jokii.tugas.pdg/";
+export const DEFAULT_INSTAGRAM_URL = "https://www.instagram.com/kawannugas.id/";
 export const DEFAULT_WHATSAPP = "083186076296";
 
 export function normalizeInstagramUrl(value?: string | null): string {
@@ -22,9 +22,9 @@ export function instagramHandleFromUrl(url?: string | null): string {
   try {
     const parsed = new URL(normalizeInstagramUrl(url));
     const part = parsed.pathname.split("/").filter(Boolean)[0];
-    return part ? `@${part}` : "@jokii.tugas.pdg";
+    return part ? `@${part}` : "@kawannugas.id";
   } catch {
-    return "@jokii.tugas.pdg";
+    return "@kawannugas.id";
   }
 }
 
@@ -43,47 +43,28 @@ export function whatsappLink(value?: string | null): string {
 }
 
 export const DEFAULT_BOT_PROMO = [
-  "🎓 JOKI TUGAS MURAH DAN BERKUALITAS - Tugas beres, hati tenang, harga ramah, dan nilai aman 💯",
+  "📚 KAWANNUGAS — Bantuan Akademik & Layanan Digital 📍 Padang & Sumatera Barat",
   "",
-  "Tugas kalian numpuk? Makin mendekati deadline? Tapi waktu dan tenaga tidak mendukung? Jangan dibawa pusing apalagi stress!!! Serahkan semuanya ke Teteh Aliyah si joki tugas profesional, teteh hadir menjadi solusi buat kalian!!! Teteh menerima joki tugas sekolah, kuliah, dan umum ✨",
+  "Butuh pendampingan makalah, PPT, olah data, atau desain? KawanNugas siap bantu lewat konsultasi, penyuntingan, dan bantuan teknis yang rapi, jelas, dan tepat waktu ✨",
   "",
-  "📚 Layanan yang Teteh Kerjakan :",
-  "• Skripsi ",
-  "• Makalah",
-  "• Artikel jurnal",
-  "• Esai",
-  "• KTI",
-  "• Laporan",
-  "• PPT",
-  "• Modul ajar",
-  "• Review jurnal/buku",
-  "• Resume",
-  "• Membuat/menjawab soal",
-  "• Desain",
-  "• Jasa ketik/tulis",
-  "• Dan banyak lagi ",
+  "📌 Layanan Pendampingan:",
+  "• Konsultasi & penyuntingan makalah, skripsi, jurnal, esai, KTI, laporan",
+  "• Desain & penyempurnaan PPT, modul ajar, resume",
+  "• Olah data SPSS/Excel & visualisasi hasil",
+  "• Desain grafis, ketik/tulis, dan layanan digital",
+  "• Bantuan teknis website & multimedia",
   "",
-  "🌈 Keunggulan :",
-  "• Fast respon",
-  "• Harga murah meriah",
-  "• Hasil berkualitas ",
-  "• Tepat waktu",
-  "• Free revisi 1 × (Bebas waktu) / 2 × 24 Jam",
-  "• Privasi aman",
+  "✅ Kenapa KawanNugas:",
+  "• Pendampingan & konsultasi, menjaga integritas akademik",
+  "• Respons cepat, komunikasi jelas",
+  "• Hasil rapi, revisi ramah, privasi terjaga",
+  "• Melayani Padang & seluruh Sumatera Barat",
   "",
-  "📞 Info Lebih Lanjut :",
+  "📞 Konsultasi:",
   `WhatsApp : ${whatsappLink(DEFAULT_WHATSAPP).replace("https://", "")}`,
-  `Instagram : ${DEFAULT_INSTAGRAM_URL}`,
-  "Channel Telegram :",
-  "t.me/jokitugasmurahdanberkualitas",
+  `Instagram : @kawannugas.id (${DEFAULT_INSTAGRAM_URL})`,
   "",
-  "Payment 💸 :",
-  "- BRI ",
-  "- DANA",
-  "- GOPAY",
-  "- SHOPEEPAY",
-  "",
-  "🕖 OPEN : 07.00 - 23.00 🕚",
+  "🕖 OPEN : 07.00 - 23.00 WIB"
 ].join("\n");
 
 export type BotStatus = {

@@ -8,7 +8,7 @@ export function HeroPreview() {
       <div className="card jf-enter overflow-hidden shadow-lift ring-1 ring-black/[0.03]">
         <Image
           src={brandImages.hero}
-          alt="Ilustrasi workspace digital dan progres project Joki Fauget"
+          alt="Ilustrasi workspace digital dan progres project KawanNugas"
           width={1120}
           height={630}
           priority

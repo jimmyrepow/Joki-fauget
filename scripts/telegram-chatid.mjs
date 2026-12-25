@@ -77,7 +77,7 @@ async function main() {
 
   await api("sendMessage", {
     chat_id: chatId,
-    text: `✅ Chat ID ${chatId} tersimpan. Bot @${me.username} siap mengirim notifikasi lead & review untuk Joki Fauget.`,
+    text: `✅ Chat ID ${chatId} tersimpan. Bot @${me.username} siap mengirim notifikasi lead & review untuk KawanNugas.`,
   });
   console.log(`TELEGRAM_CHAT_ID=${chatId}`);
   console.log(`ADMIN_CHAT_IDS=${process.env.ADMIN_CHAT_IDS || chatId}`);

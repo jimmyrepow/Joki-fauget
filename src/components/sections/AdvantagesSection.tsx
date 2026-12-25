@@ -7,7 +7,7 @@ export function AdvantagesSection() {
     <PageSection id="keunggulan" tone="cream">
       <SectionHeading
         centered
-        label="Kenapa Joki Fauget"
+        label="Kenapa KawanNugas"
         title="Alur jelas, komunikasi mudah"
         description="Kami mengutamakan kesepakatan yang transparan dan hasil yang bisa langsung dipakai."
       />

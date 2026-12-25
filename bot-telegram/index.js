@@ -14,51 +14,32 @@ const ENV_ADMIN_IDS = (process.env.ADMIN_CHAT_IDS || process.env.TELEGRAM_CHAT_I
   .map((id) => id.trim())
   .filter((id) => /^\d{5,20}$/.test(id));
 const BUCKET = "uploads";
-const DEFAULT_INSTAGRAM_URL = "https://www.instagram.com/jokii.tugas.pdg/";
+const DEFAULT_INSTAGRAM_URL = "https://www.instagram.com/kawannugas.id/";
 const DEFAULT_WHATSAPP = "083186076296";
 
 const DEFAULT_PROMO = [
-  "? JOKI TUGAS MURAH DAN BERKUALITAS - Tugas beres, hati tenang, harga ramah, dan nilai aman ?",
+  "📚 KAWANNUGAS — Bantuan Akademik & Layanan Digital 📍 Padang & Sumatera Barat",
   "",
-  "Tugas kalian numpuk? Makin mendekati deadline? Tapi waktu dan tenaga tidak mendukung? Jangan dibawa pusing apalagi stress!!! Serahkan semuanya ke Teteh Aliyah si joki tugas profesional, teteh hadir menjadi solusi buat kalian!!! Teteh menerima joki tugas sekolah, kuliah, dan umum ?",
+  "Butuh pendampingan makalah, PPT, olah data, atau desain? KawanNugas siap bantu lewat konsultasi, penyuntingan, dan bantuan teknis yang rapi, jelas, dan tepat waktu ✨",
   "",
-  "?? Layanan yang Teteh Kerjakan :",
-  "? Skripsi",
-  "? Makalah",
-  "? Artikel jurnal",
-  "? Esai",
-  "? KTI",
-  "? Laporan",
-  "? PPT",
-  "? Modul ajar",
-  "? Review jurnal/buku",
-  "? Resume",
-  "? Membuat/menjawab soal",
-  "? Desain",
-  "? Jasa ketik/tulis",
-  "? Dan banyak lagi",
+  "📌 Layanan Pendampingan:",
+  "• Konsultasi & penyuntingan makalah, skripsi, jurnal, esai, KTI, laporan",
+  "• Desain & penyempurnaan PPT, modul ajar, resume",
+  "• Olah data SPSS/Excel & visualisasi hasil",
+  "• Desain grafis, ketik/tulis, dan layanan digital",
+  "• Bantuan teknis website & multimedia",
   "",
-  "?? Keunggulan :",
-  "? Fast respon",
-  "? Harga murah meriah",
-  "? Hasil berkualitas",
-  "? Tepat waktu",
-  "? Free revisi 1? (Bebas waktu) / 2? 24 Jam",
-  "? Privasi aman",
+  "✅ Kenapa KawanNugas:",
+  "• Pendampingan & konsultasi, menjaga integritas akademik",
+  "• Respons cepat, komunikasi jelas",
+  "• Hasil rapi, revisi ramah, privasi terjaga",
+  "• Melayani Padang & seluruh Sumatera Barat",
   "",
-  "?? Info Lebih Lanjut :",
+  "📞 Konsultasi:",
   "WhatsApp : wa.me/6283186076296",
-  "Instagram : https://www.instagram.com/jokii.tugas.pdg/",
-  "Channel Telegram :",
-  "t.me/jokitugasmurahdanberkualitas",
+  "Instagram : @kawannugas.id (https://www.instagram.com/kawannugas.id/)",
   "",
-  "Payment ?? :",
-  "- BRI ",
-  "- DANA",
-  "- GOPAY",
-  "- SHOPEEPAY",
-  "",
-  "?? OPEN : 07.00 - 23.00 ??",
+  "🕖 OPEN : 07.00 - 23.00 WIB"
 ].join("\n");
 
 const missingConfig = [
@@ -359,9 +340,9 @@ function instagramHandleFromUrl(url) {
   try {
     const parsed = new URL(normalizeInstagramUrl(url));
     const part = parsed.pathname.split("/").filter(Boolean)[0];
-    return part ? "@" + part : "@jokii.tugas.pdg";
+    return part ? "@" + part : "@kawannugas.id";
   } catch {
-    return "@jokii.tugas.pdg";
+    return "@kawannugas.id";
   }
 }
 
@@ -507,7 +488,7 @@ async function handleMenu(ctx, messageId = null) {
   await showScreen(
     ctx,
     messageId,
-    "🛠 Menu Admin Joki Fauget\n\nPilih tombol di bawah. Semua perintah /slash tetap tersedia, dan balasan otomatis mengikuti topik grup tempat Anda menekan tombol.",
+    "🛠 Menu Admin KawanNugas\n\nPilih tombol di bawah. Semua perintah /slash tetap tersedia, dan balasan otomatis mengikuti topik grup tempat Anda menekan tombol.",
     menuKeyboard(),
   );
   await setReplyKeyboard(ctx, true);
@@ -617,7 +598,7 @@ async function addAdminChat(ctx, rest) {
   if (chatId) {
     await send(
       makeContext({ id: Number(chatId), type: "private" }),
-      "✅ Anda sekarang admin bot Joki Fauget. Tekan 📊 Menu atau ketik /menu untuk mulai.",
+      "✅ Anda sekarang admin bot KawanNugas. Tekan 📊 Menu atau ketik /menu untuk mulai.",
     ).catch(() => undefined);
   }
   return {
@@ -1273,7 +1254,7 @@ async function handleCallback(cq) {
       promo_text: "✏️ Kirim teks promosi baru (10–3000 karakter):",
       promo_url: "🔗 Kirim URL tombol CTA publik (http/https), atau '-' untuk reset:",
       promo_wa: "📱 Kirim nomor WhatsApp admin, contoh: 083186076296",
-      promo_ig: "📍 Kirim URL Instagram, contoh: https://www.instagram.com/jokii.tugas.pdg/",
+      promo_ig: "📍 Kirim URL Instagram, contoh: https://www.instagram.com/kawannugas.id/",
       admin_add: "➕ Kirim @username atau Chat ID admin baru, contoh: @jimmyyran",
       admin_remove: "➖ Kirim Chat ID atau @username admin yang ingin dihapus:",
       request: "📝 Kirim: Nama Klien | Kontak (WA/IG/Telegram)",
@@ -1343,7 +1324,7 @@ async function handleRequest(ctx, text) {
     return send(ctx, "Format: /request Nama Klien | Kontak (WA/IG/Telegram)");
   }
   const token = randomBytes(16).toString("hex");
-  const message = `Halo ${clientName}! Boleh minta review singkat untuk layanan Joki Fauget? Terima kasih 🙏`;
+  const message = `Halo ${clientName}! Boleh minta review singkat untuk layanan KawanNugas? Terima kasih 🙏`;
   const { data, error } = await supabase
     .from("ReviewRequest")
     .insert({ token, clientName, contact, channel: "telegram", message, status: "SENT", sentAt: new Date().toISOString() })
@@ -1439,7 +1420,7 @@ async function handleUpdate(update) {
         await send(
           ctx,
           [
-            "👋 Bot Joki Fauget aktif di grup ini.",
+            "👋 Bot KawanNugas aktif di grup ini.",
             "Kirim /start atau /chatid di tiap topik agar topik tercatat sebagai target siaran.",
             "Admin bisa buka panel lewat /menu lalu pilih 📑 Topik.",
           ].join("\n"),
@@ -1502,7 +1483,7 @@ async function handleUpdate(update) {
   if (!admin) {
     if (!isPrivate) return;
     const promo = await getPromo();
-    return send(ctx, "Kirim /start untuk info layanan Joki Fauget, atau klik tombol di bawah.", {
+    return send(ctx, "Kirim /start untuk info layanan KawanNugas, atau klik tombol di bawah.", {
       reply_markup: publicPromoKeyboard(promo),
     });
   }

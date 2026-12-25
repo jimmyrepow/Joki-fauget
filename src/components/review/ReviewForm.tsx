@@ -67,7 +67,7 @@ export function ReviewForm({
       <div className="card p-6 sm:p-8">
         <h1 className="font-display text-2xl font-bold text-brand-navy">Terima kasih!</h1>
         <p className="mt-3 text-[15px] leading-7 text-[#425168]">
-          Review Anda sudah kami terima dan akan tampil di website Joki Fauget. Terima kasih sudah
+          Review Anda sudah kami terima dan akan tampil di website KawanNugas. Terima kasih sudah
           meluangkan waktu.
         </p>
       </div>

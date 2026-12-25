@@ -6,7 +6,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 export function BenefitsSection() {
   return (
     <PageSection>
-      <SectionHeading centered label="Kenapa Joki Fauget" title="Ringkas, jelas, bisa diikuti" />
+      <SectionHeading centered label="Kenapa KawanNugas" title="Ringkas, jelas, bisa diikuti" />
       <div className="mt-10 grid gap-6 text-center md:grid-cols-3">
         {homeBenefits.map((benefit) => (
           <article key={benefit.title} className="px-4">

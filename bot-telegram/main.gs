@@ -1,11 +1,11 @@
 // ==========================================
-// MAIN / WEBHOOK - Bot Telegram Joki Fauget (Apps Script)
+// MAIN / WEBHOOK - Bot Telegram KawanNugas (Apps Script)
 // ==========================================
 
 function doGet() {
   return ContentService.createTextOutput(JSON.stringify({
     ok: true,
-    name: "Joki Fauget Telegram Bot",
+    name: "KawanNugas Telegram Bot",
     mode: "apps-script-webhook"
   })).setMimeType(ContentService.MimeType.JSON);
 }
@@ -229,7 +229,7 @@ function handleUpdate(update) {
 
   if (!admin) {
     if (!isPrivate) return;
-    send(ctx, "Kirim /start untuk info layanan Joki Fauget, atau klik tombol di bawah.", { reply_markup: publicPromoKeyboard(getPromo()) });
+    send(ctx, "Kirim /start untuk info layanan KawanNugas, atau klik tombol di bawah.", { reply_markup: publicPromoKeyboard(getPromo()) });
     return;
   }
 
@@ -283,7 +283,7 @@ function handleMenu(ctx, messageId) {
     } catch (e) {}
   }
   showScreen(ctx, messageId,
-    "🏠 Menu Admin Bot Joki Fauget\n\nPilih aksi di bawah. Balasan akan mengikuti chat/topik ini.",
+    "🏠 Menu Admin Bot KawanNugas\n\nPilih aksi di bawah. Balasan akan mengikuti chat/topik ini.",
     menuKeyboard());
 }
 

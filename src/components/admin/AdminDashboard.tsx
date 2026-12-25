@@ -94,7 +94,7 @@ export function AdminDashboard({ username }: { username: string }) {
     <div className="container-shell py-10">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="section-label">Admin Joki Fauget</p>
+          <p className="section-label">Admin KawanNugas</p>
           <h1 className="mt-2 font-display text-3xl font-bold text-brand-navy">Dashboard</h1>
           <p className="mt-1 text-[13px] text-[#6a7687]">Masuk sebagai {username}</p>
         </div>

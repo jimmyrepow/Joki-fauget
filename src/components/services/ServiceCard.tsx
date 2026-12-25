@@ -14,6 +14,7 @@ export function ServiceCard({
 }) {
   return (
     <article
+      id={`service-${service.slug}`}
       className={`card group flex h-full flex-col p-6 transition hover:-translate-y-1 hover:shadow-soft ${
         !compact && service.wide ? "sm:col-span-2 lg:col-span-2" : ""
       }`}

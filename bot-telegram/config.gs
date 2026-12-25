@@ -1,4 +1,4 @@
-// Konfigurasi bot Telegram Joki Fauget (Apps Script)
+// Konfigurasi bot Telegram KawanNugas (Apps Script)
 // Set nilai sensitif di Script Properties (Project Settings > Script properties):
 // TELEGRAM_BOT_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SITE_URL
 // Opsional: WEBHOOK_SECRET, ADMIN_CHAT_IDS (fallback darurat; admin utama di DB BotAdmin)
@@ -21,10 +21,10 @@ var CFG = (function () {
     ADMIN_CHAT_IDS: p("ADMIN_CHAT_IDS", p("TELEGRAM_CHAT_ID", "")), // fallback darurat saja
     WEBHOOK_SECRET: p("WEBHOOK_SECRET", ""),
     BUCKET: "uploads",
-    DEFAULT_INSTAGRAM_URL: "https://www.instagram.com/jokii.tugas.pdg/",
+    DEFAULT_INSTAGRAM_URL: "https://www.instagram.com/kawannugas.id/",
     DEFAULT_WHATSAPP: "083186076296",
     // Fallback minimal hanya jika row BotPromo di DB belum ada.
-    DEFAULT_PROMO: "Halo! 👋 Selamat datang di Joki Fauget.\nKirim kebutuhan tugas kamu, admin siap bantu.\n\nWhatsApp: wa.me/6283186076296\nInstagram: https://www.instagram.com/jokii.tugas.pdg/"
+    DEFAULT_PROMO: "📚 KAWANNUGAS — Bantuan Akademik & Layanan Digital 📍 Padang & Sumatera Barat\n\nButuh pendampingan makalah, PPT, olah data, atau desain? KawanNugas siap bantu lewat konsultasi, penyuntingan, dan bantuan teknis yang rapi, jelas, dan tepat waktu ✨\n\n📌 Layanan Pendampingan:\n• Konsultasi & penyuntingan makalah, skripsi, jurnal, esai, KTI, laporan\n• Desain & penyempurnaan PPT, modul ajar, resume\n• Olah data SPSS/Excel & visualisasi hasil\n• Desain grafis, ketik/tulis, dan layanan digital\n• Bantuan teknis website & multimedia\n\n✅ Kenapa KawanNugas:\n• Pendampingan & konsultasi, menjaga integritas akademik\n• Respons cepat, komunikasi jelas\n• Hasil rapi, revisi ramah, privasi terjaga\n• Melayani Padang & seluruh Sumatera Barat\n\n📞 Konsultasi:\nWhatsApp : wa.me/6283186076296\nInstagram : @kawannugas.id (https://www.instagram.com/kawannugas.id/)\n\n🕖 OPEN : 07.00 - 23.00 WIB"
   };
 })();
 

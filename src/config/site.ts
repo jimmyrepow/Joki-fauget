@@ -10,13 +10,13 @@ export type SiteConfig = {
 };
 
 export const site: SiteConfig = {
-  name: "Joki Fauget",
-  tagline: "Tugas & Project",
-  subtitle: "Tugas Beres, Project Tuntas",
+  name: "KawanNugas",
+  tagline: "Jasa Tugas Padang",
+  subtitle: "Jasa Bantuan Tugas Padang & Sumbar",
   description:
-    "Bantuan akademik, website, olah data, dokumen, desain, dan multimedia. Konsultasi mudah, hasil rapi.",
+    "Layanan pendampingan akademik, konsultasi makalah, desain PPT, olah data, dan layanan digital untuk pelajar dan mahasiswa di Padang dan Sumatera Barat.",
   whatsapp: "6283186076296",
-  instagram: "jokii.tugas.pdg",
-  instagramHandle: "@jokii.tugas.pdg",
+  instagram: "kawannugas.id",
+  instagramHandle: "@kawannugas.id",
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
 };

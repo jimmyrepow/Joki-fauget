@@ -1,4 +1,4 @@
-# Bot Telegram Joki Fauget (Google Apps Script)
+# Bot Telegram KawanNugas (Google Apps Script)
 
 Bot Telegram ini sekarang **berbasis Apps Script + webhook** (tanpa VPS/polling). Data disimpan ke **Supabase** yang sama dengan website/admin (`BotPromo`, `BotBroadcast`, `BotAdmin`, `BotSubscriber`, `Lead`, `Testimonial`, `ReviewRequest`).
 

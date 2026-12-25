@@ -8,7 +8,7 @@ const emptyForm = {
   clientName: "",
   contact: "",
   channel: "whatsapp",
-  message: "Halo! Boleh minta review singkat untuk layanan Joki Fauget? Terima kasih 🙏",
+  message: "Halo! Boleh minta review singkat untuk layanan KawanNugas? Terima kasih 🙏",
 };
 
 export function ReviewsPanel({

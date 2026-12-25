@@ -1,4 +1,4 @@
-// Bot Telegram Joki Fauget - Apps Script (webhook)
+// Bot Telegram KawanNugas - Apps Script (webhook)
 // Menyimpan data di Supabase (tabel yang sama dengan web/admin).
 
 function nowIso() {
@@ -61,9 +61,9 @@ function instagramHandleFromUrl(url) {
   try {
     var parsed = new URL(normalizeInstagramUrl(url));
     var part = parsed.pathname.split("/").filter(Boolean)[0];
-    return part ? "@" + part : "@jokii.tugas.pdg";
+    return part ? "@" + part : "@kawannugas.id";
   } catch (e) {
-    return "@jokii.tugas.pdg";
+    return "@kawannugas.id";
   }
 }
 
