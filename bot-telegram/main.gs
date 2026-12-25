@@ -117,11 +117,15 @@ function menuKeyboard() {
 }
 
 function promoMenuKeyboard(promo) {
+  var autoOn = !!promo.autoBroadcastEnabled;
+  var time = promo.autoBroadcastTime || "12:00";
   return ik([
     [{ text: "👁 Pratinjau /start", callback_data: "p:preview" }],
     [{ text: "✏️ Ubah Teks", callback_data: "act:promo_text" }, { text: "🔗 Atur Tombol CTA", callback_data: "act:promo_url" }],
     [{ text: "📱 Atur WhatsApp", callback_data: "act:promo_wa" }, { text: "📷 Atur Instagram", callback_data: "act:promo_ig" }],
     [{ text: promo.enabled ? "🔕 Nonaktifkan" : "🔔 Aktifkan", callback_data: promo.enabled ? "p:off" : "p:on" }],
+    [{ text: (autoOn ? "⏰ Auto Harian: ON (" + time + " WIB)" : "⏰ Auto Harian: OFF"), callback_data: "p:auto_toggle" }],
+    [{ text: "🕛 Atur Jam Auto (" + time + ")", callback_data: "act:promo_auto_time" }],
     [{ text: "📢 Siarkan Promo /start", callback_data: "p:broadcast_confirm" }],
     [{ text: "🏠 Menu Utama", callback_data: "m:home" }]
   ]);
@@ -348,6 +352,7 @@ function handlePromosi(ctx, argsText, messageId) {
       "WhatsApp: " + (promo.whatsapp || CFG.DEFAULT_WHATSAPP),
       "Instagram: " + (promo.instagramUrl || CFG.DEFAULT_INSTAGRAM_URL),
       "Tombol CTA: " + (promo.ctaUrl || "(tidak ada)"),
+      "Auto siaran harian: " + (promo.autoBroadcastEnabled ? ("ON (" + (promo.autoBroadcastTime || "12:00") + " WIB)") : "OFF") + (promo.autoBroadcastLastDate ? " • terakhir: " + promo.autoBroadcastLastDate : ""),
       "",
       "Pilih tombol di bawah, atau ketik /promosi <teks>."
     ].join("\n"), promoMenuKeyboard(promo));
@@ -360,6 +365,18 @@ function handlePromosi(ctx, argsText, messageId) {
     return;
   }
   if (lower === "broadcast") { broadcastPromoNow(ctx, null, messageId); return; }
+  if (lower === "auto on" || lower === "auto off") {
+    upsertPromo({ autoBroadcastEnabled: lower === "auto on" });
+    handlePromosi(ctx, "", null);
+    return;
+  }
+  if (lower.indexOf("time ") === 0 || lower.indexOf("jam ") === 0) {
+    var tm = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(args.replace(/^(time|jam)\s+/i, "").trim());
+    if (!tm) { send(ctx, "Format jam tidak valid. Contoh: /promosi time 12:00 (WIB)."); return; }
+    upsertPromo({ autoBroadcastTime: tm[1] + ":" + tm[2] });
+    handlePromosi(ctx, "", null);
+    return;
+  }
   if (lower.indexOf("url ") === 0) {
     var rawUrl = args.slice(4).trim();
     var ctaUrl = rawUrl === "-" ? null : rawUrl;

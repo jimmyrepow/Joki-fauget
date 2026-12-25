@@ -11,6 +11,10 @@ function getPromo() {
     instagramUrl: CFG.DEFAULT_INSTAGRAM_URL,
     whatsapp: CFG.DEFAULT_WHATSAPP,
     enabled: true,
+    autoBroadcastEnabled: false,
+    autoBroadcastTime: "12:00",
+    autoBroadcastLastDate: null,
+    autoBroadcastTemplateId: null,
     updatedAt: nowIso()
   };
   var up = sbUpsert("BotPromo", payload, "id");
@@ -307,9 +311,33 @@ function getSubscribers(scope, targetChatId, targetThreadId) {
 
   var v = normalizeScope(scope);
   if (v === "private") return rows.filter(function (r) { return r.type === "private"; });
-  if (v === "groups") return rows.filter(function (r) { return r.type !== "private" && !r.isTopic; });
+  if (v === "groups") {
+    // grup biasa (tanpa thread). Sertakan juga base chat dari grup forum yang hanya punya topik terdaftar,
+    // supaya "General" tetap dapat siaran.
+    var base = rows.filter(function (r) { return r.type !== "private" && !r.isTopic; });
+    var seenG = {};
+    base.forEach(function (r) { seenG[String(r.chatId)] = true; });
+    rows.forEach(function (r) {
+      if (r.type !== "private" && r.isTopic && !seenG[String(r.chatId)]) {
+        seenG[String(r.chatId)] = true;
+        base.push({ chatId: String(r.chatId), threadId: null, type: r.type || "supergroup", chatTitle: r.chatTitle || null });
+      }
+    });
+    return base;
+  }
   if (v === "topics" || v === "group_topic" || v === "group_topics") return rows.filter(function (r) { return !!r.isTopic; });
-  return rows; // all
+
+  // all: semua row + pastikan base group (General) ada bila ada topik terdaftar
+  var all = rows.slice();
+  var seenBase = {};
+  all.forEach(function (r) { if (!r.isTopic) seenBase[String(r.chatId)] = true; });
+  rows.forEach(function (r) {
+    if (r.isTopic && !seenBase[String(r.chatId)]) {
+      seenBase[String(r.chatId)] = true;
+      all.push({ chatId: String(r.chatId), threadId: null, type: r.type || "supergroup", chatTitle: r.chatTitle || null });
+    }
+  });
+  return all;
 }
 
 function listBroadcasts(limit) {

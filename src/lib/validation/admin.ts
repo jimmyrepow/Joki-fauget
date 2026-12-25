@@ -97,6 +97,9 @@ export function validateBotPromoInput(raw: Record<string, unknown>) {
   const instagramUrlRaw = String(raw.instagramUrl ?? "").trim().slice(0, 500);
   const whatsappRaw = String(raw.whatsapp ?? "").trim().slice(0, 30);
   const enabled = raw.enabled !== false;
+  const autoBroadcastEnabled = raw.autoBroadcastEnabled === true;
+  const autoBroadcastTimeRaw = String(raw.autoBroadcastTime ?? "12:00").trim();
+  const autoBroadcastTemplateIdRaw = String(raw.autoBroadcastTemplateId ?? "").trim();
 
   if (message.length < 10) return { ok: false as const, error: "Pesan promosi minimal 10 karakter." };
   const urlCheck = validateCtaUrl(ctaUrl);
@@ -108,7 +111,7 @@ export function validateBotPromoInput(raw: Record<string, unknown>) {
   if (whatsappRaw) {
     const digits = whatsappRaw.replace(/\D/g, "");
     if (digits.length < 9 || digits.length > 15) {
-      return { ok: false as const, error: "Nomor WhatsApp harus 9–15 digit angka (contoh: 083186076296)." };
+      return { ok: false as const, error: "Nomor WhatsApp harus 9-15 digit angka (contoh: 083186076296)." };
     }
     whatsapp = digits.startsWith("0")
       ? `62${digits.slice(1)}`
@@ -116,6 +119,12 @@ export function validateBotPromoInput(raw: Record<string, unknown>) {
         ? `62${digits}`
         : digits;
   }
+
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(autoBroadcastTimeRaw);
+  if (!m) return { ok: false as const, error: "Jam auto-broadcast tidak valid. Gunakan format HH:MM (WIB), contoh 12:00." };
+  const autoBroadcastTime = `${m[1]}:${m[2]}`;
+  const autoBroadcastTemplateId = autoBroadcastTemplateIdRaw ? autoBroadcastTemplateIdRaw.slice(0, 60) : null;
+
   return {
     ok: true as const,
     data: {
@@ -124,6 +133,9 @@ export function validateBotPromoInput(raw: Record<string, unknown>) {
       instagramUrl: instagramUrlRaw || null,
       whatsapp,
       enabled,
+      autoBroadcastEnabled,
+      autoBroadcastTime,
+      autoBroadcastTemplateId,
     },
   };
 }

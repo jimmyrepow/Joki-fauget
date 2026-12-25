@@ -57,6 +57,10 @@ export type AdminBotPromo = {
   instagramUrl: string | null;
   whatsapp: string | null;
   enabled: boolean;
+  autoBroadcastEnabled: boolean;
+  autoBroadcastTime: string;
+  autoBroadcastLastDate: string | null;
+  autoBroadcastTemplateId: string | null;
   updatedAt: string;
 };
 

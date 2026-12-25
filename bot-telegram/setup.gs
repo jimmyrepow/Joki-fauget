@@ -51,6 +51,14 @@ function setupDiagnose() {
   var admins = getAdminChatIds();
   out.adminCount = admins.length;
   out.admins = admins;
+  out.triggers = ScriptApp.getProjectTriggers().map(function (t) {
+    return { handler: t.getHandlerFunction(), type: String(t.getEventType()) };
+  });
+  out.autoBroadcast = {
+    enabled: !!promo.autoBroadcastEnabled,
+    time: promo.autoBroadcastTime || '12:00',
+    lastDate: promo.autoBroadcastLastDate || null
+  };
   Logger.log(JSON.stringify(out, null, 2));
   return out;
 }
@@ -82,12 +90,13 @@ function getWebAppUrl_() {
 
 function setupCleanupLegacyTriggers() {
   // Hapus trigger time-based lama (penyebab bot aktif sendiri / spam).
+  // KECUALI trigger autoBroadcastTick yang dipakai untuk siaran terjadwal.
   var triggers = ScriptApp.getProjectTriggers();
   var removed = 0;
   triggers.forEach(function (t) {
     var fn = t.getHandlerFunction ? t.getHandlerFunction() : "";
     var type = t.getEventType ? String(t.getEventType()) : "";
-    // keep onOpen only; remove clock-based or unknown handlers that may spam
+    if (fn === "autoBroadcastTick") return; // pertahankan trigger jadwal resmi
     if (fn && fn !== "onOpen") {
       ScriptApp.deleteTrigger(t);
       removed++;
@@ -97,6 +106,38 @@ function setupCleanupLegacyTriggers() {
     }
   });
   Logger.log("Removed triggers: " + removed);
+  return removed;
+}
+
+function setupInstallAutoBroadcastTrigger() {
+  // Pasang trigger tiap 1 menit untuk cek jadwal auto-broadcast (WIB) dari DB.
+  var triggers = ScriptApp.getProjectTriggers();
+  var exists = false;
+  triggers.forEach(function (t) {
+    var fn = t.getHandlerFunction ? t.getHandlerFunction() : "";
+    if (fn === "autoBroadcastTick") {
+      // pastikan hanya 1
+      if (exists) { ScriptApp.deleteTrigger(t); }
+      exists = true;
+    }
+  });
+  if (!exists) {
+    ScriptApp.newTrigger("autoBroadcastTick").timeBased().everyMinutes(1).create();
+  }
+  Logger.log("Auto-broadcast trigger installed (every 1 minute).");
+  return { ok: true, installed: true };
+}
+
+function setupRemoveAutoBroadcastTrigger() {
+  var triggers = ScriptApp.getProjectTriggers();
+  var removed = 0;
+  triggers.forEach(function (t) {
+    if (t.getHandlerFunction && t.getHandlerFunction() === "autoBroadcastTick") {
+      ScriptApp.deleteTrigger(t);
+      removed++;
+    }
+  });
+  Logger.log("Removed autoBroadcastTick triggers: " + removed);
   return removed;
 }
 

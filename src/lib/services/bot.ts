@@ -235,21 +235,35 @@ export async function getBroadcastTargets(
     select: { chatId: true, messageThreadId: true, isTopic: true, type: true },
   });
   const seen = new Set<string>();
-  return rows
-    .map((row) => ({
-      chatId: row.chatId,
-      messageThreadId: row.isTopic ? row.messageThreadId : null,
-      type: row.type,
-    }))
-    .filter((row) => {
-      // Topik harus punya threadId dan chat grup.
-      if (row.messageThreadId && !row.chatId.startsWith("-")) return false;
-      const key = `${row.chatId}:${row.messageThreadId ?? 0}`;
-      if (seen.has(key)) return false;
+  const out: BroadcastTarget[] = [];
+  for (const row of rows) {
+    const messageThreadId = row.isTopic ? row.messageThreadId : null;
+    // Topik harus punya threadId dan chat grup.
+    if (messageThreadId && !row.chatId.startsWith("-")) continue;
+    if (row.isTopic && (!messageThreadId || messageThreadId <= 0)) continue;
+    const key = `${row.chatId}:${messageThreadId ?? 0}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ chatId: row.chatId, messageThreadId });
+  }
+
+  // Untuk scope "all"/"groups": pastikan base chat grup (General) ikut,
+  // karena bot tidak bisa listing topik otomatis; General = kirim tanpa message_thread_id.
+  if (scope === "all" || scope === "groups") {
+    const groupChatIds = new Set<string>();
+    for (const r of rows) {
+      if (r.type === "group" || r.type === "supergroup" || String(r.chatId).startsWith("-")) {
+        groupChatIds.add(String(r.chatId));
+      }
+    }
+    for (const chatId of groupChatIds) {
+      const key = `${chatId}:0`;
+      if (seen.has(key)) continue;
       seen.add(key);
-      return true;
-    })
-    .map(({ chatId, messageThreadId }) => ({ chatId, messageThreadId }));
+      out.push({ chatId, messageThreadId: null });
+    }
+  }
+  return out;
 }
 
 export async function broadcastPromo(broadcastId?: string): Promise<{

@@ -27,6 +27,9 @@ export function BotPanel({
   const [instagramUrl, setInstagramUrl] = useState(settings.promo.instagramUrl || "");
   const [whatsapp, setWhatsapp] = useState(settings.promo.whatsapp || "");
   const [enabled, setEnabled] = useState(settings.promo.enabled);
+  const [autoBroadcastEnabled, setAutoBroadcastEnabled] = useState(settings.promo.autoBroadcastEnabled ?? false);
+  const [autoBroadcastTime, setAutoBroadcastTime] = useState(settings.promo.autoBroadcastTime || "12:00");
+  const [autoBroadcastTemplateId, setAutoBroadcastTemplateId] = useState(settings.promo.autoBroadcastTemplateId || "");
   const [saving, setSaving] = useState(false);
   const [sending, setSending] = useState<null | "test" | "broadcast">(null);
   const [adminInput, setAdminInput] = useState("");
@@ -44,6 +47,9 @@ export function BotPanel({
     setInstagramUrl(settings.promo.instagramUrl || "");
     setWhatsapp(settings.promo.whatsapp || "");
     setEnabled(settings.promo.enabled);
+    setAutoBroadcastEnabled(settings.promo.autoBroadcastEnabled ?? false);
+    setAutoBroadcastTime(settings.promo.autoBroadcastTime || "12:00");
+    setAutoBroadcastTemplateId(settings.promo.autoBroadcastTemplateId || "");
   }, [
     settings.promo.updatedAt,
     settings.promo.message,
@@ -51,6 +57,9 @@ export function BotPanel({
     settings.promo.instagramUrl,
     settings.promo.whatsapp,
     settings.promo.enabled,
+    settings.promo.autoBroadcastEnabled,
+    settings.promo.autoBroadcastTime,
+    settings.promo.autoBroadcastTemplateId,
   ]);
 
   async function savePromo(event: React.FormEvent) {
@@ -60,7 +69,7 @@ export function BotPanel({
       const response = await safeFetch("/api/admin/bot", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, ctaUrl, instagramUrl, whatsapp, enabled }),
+        body: JSON.stringify({ message, ctaUrl, instagramUrl, whatsapp, enabled, autoBroadcastEnabled, autoBroadcastTime, autoBroadcastTemplateId: autoBroadcastTemplateId || null }),
       });
       const data = await readClientJson<{ ok: boolean; error?: string }>(response);
       if (!response || !response.ok || !data?.ok) {
@@ -324,8 +333,47 @@ export function BotPanel({
             checked={enabled}
             onChange={(event) => setEnabled(event.target.checked)}
           />
-          Aktifkan pesan promosi otomatis
+          Aktifkan pesan promosi otomatis (/start)
         </label>
+        <div className="rounded-xl border border-[#e6dcc8] bg-[#fffaf0] p-4 space-y-3">
+          <label className="flex items-center gap-2 text-[14px] font-semibold text-brand-navy">
+            <input
+              type="checkbox"
+              checked={autoBroadcastEnabled}
+              onChange={(event) => setAutoBroadcastEnabled(event.target.checked)}
+            />
+            Aktifkan siaran promo otomatis harian
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="label" htmlFor="bot-auto-time">Jam kirim (WIB, HH:MM)</label>
+              <input
+                id="bot-auto-time"
+                className="input"
+                type="time"
+                value={autoBroadcastTime}
+                onChange={(event) => setAutoBroadcastTime(event.target.value || "12:00")}
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="bot-auto-template">Template (opsional)</label>
+              <select
+                id="bot-auto-template"
+                className="input"
+                value={autoBroadcastTemplateId}
+                onChange={(event) => setAutoBroadcastTemplateId(event.target.value)}
+              >
+                <option value="">(Gunakan pesan promosi /start)</option>
+                {settings.broadcasts.map((b) => (
+                  <option key={b.id} value={b.id}>{b.title}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <p className="text-[12px] text-[#6a7687]">
+            Bot akan mengirim otomatis 1x/hari pada jam yang dipilih (WIB). Butuh trigger Apps Script <code>setupInstallAutoBroadcastTrigger()</code> (sekali pasang). Terakhir kirim: {settings.promo.autoBroadcastLastDate || "-"}.
+          </p>
+        </div>
         <div className="flex flex-wrap gap-2">
           <button type="submit" disabled={saving} className="btn-primary disabled:opacity-60">
             {saving ? "Menyimpan..." : "Simpan Promosi"}

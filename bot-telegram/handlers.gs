@@ -139,6 +139,14 @@ function handlePendingAction(ctx, text) {
     if (!isTelegramSafeUrl(t)) { send(ctx, "URL Instagram harus publik http/https.", { reply_markup: backKeyboard(true) }); return true; }
     upsertPromo({ instagramUrl: t }); handlePromosi(ctx, "", null); return true;
   }
+  if (action.type === "promo_auto_time") {
+    var m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(t || "").trim());
+    if (!m) { send(ctx, "Format jam tidak valid. Contoh: 12:00 (WIB, format 24 jam).", { reply_markup: backKeyboard(true) }); return true; }
+    var hhmm = m[1] + ":" + m[2];
+    upsertPromo({ autoBroadcastTime: hhmm });
+    handlePromosi(ctx, "", null);
+    return true;
+  }
   if (action.type === "admin_add") {
     var r1 = addAdminChat(t); handleAdminList(ctx, null, r1.notice); return true;
   }
@@ -225,6 +233,13 @@ function handleCallback(cq) {
     return;
   }
   if (data === "p:broadcast") { broadcastPromoNow(ctx, null, messageId); return; }
+  if (data === "p:auto_toggle") {
+    var promoNow = getPromo();
+    var next = !promoNow.autoBroadcastEnabled;
+    upsertPromo({ autoBroadcastEnabled: next, autoBroadcastLastDate: next ? promoNow.autoBroadcastLastDate : promoNow.autoBroadcastLastDate });
+    showScreen(ctx, messageId, "⏰ Auto siaran harian " + (next ? "DIAKTIFKAN" : "DINONAKTIFKAN") + ".\nJam: " + (promoNow.autoBroadcastTime || "12:00") + " WIB\n\nPastikan trigger terpasang (setupInstallAutoBroadcastTrigger).", promoMenuKeyboard(getPromo()));
+    return;
+  }
 
   if (data === "b:home") { handleBroadcastHome(ctx, messageId); return; }
   if (data === "top:home") { handleTopicsHome(ctx, messageId); return; }
@@ -352,6 +367,7 @@ function handleCallback(cq) {
       promo_url: "🔗 Kirim URL tombol CTA publik (http/https), atau '-' untuk reset:",
       promo_wa: "📱 Kirim nomor WhatsApp admin, contoh: 083186076296",
       promo_ig: "📷 Kirim URL Instagram, contoh: https://www.instagram.com/jokii.tugas.pdg/",
+      promo_auto_time: "🕛 Kirim jam auto-siaran harian (WIB, format 24 jam). Contoh: 12:00",
       admin_add: "➕ Kirim @username atau Chat ID admin baru, contoh: @jimmyyran",
       admin_remove: "➖ Kirim Chat ID atau @username admin yang ingin dihapus:",
       request: "📝 Kirim: Nama Klien | Kontak (WA/IG/Telegram)"

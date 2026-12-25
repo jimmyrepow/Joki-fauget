@@ -92,6 +92,95 @@ function handleTopicsHome(ctx, messageId) {
   showScreen(ctx, messageId, lines.join("\n"), ik(rows));
 }
 
+
+// ---------- Auto-broadcast harian (trigger Apps Script) ----------
+function wibNow_() {
+  var now = new Date();
+  var fmtDate = Utilities.formatDate(now, 'Asia/Jakarta', 'yyyy-MM-dd');
+  var fmtTime = Utilities.formatDate(now, 'Asia/Jakarta', 'HH:mm');
+  return { date: fmtDate, time: fmtTime };
+}
+
+function normalizeHhmm_(v) {
+  var m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(v || '').trim());
+  return m ? { text: m[1] + ':' + m[2], minutes: Number(m[1]) * 60 + Number(m[2]) } : null;
+}
+
+function hhmmToMinutes_(v) {
+  var m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(v || '').trim());
+  return m ? (Number(m[1]) * 60 + Number(m[2])) : null;
+}
+
+function autoBroadcastTick() {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!lock.tryLock(5000)) return { ok: true, skipped: 'locked' };
+  } catch (e) {
+    return { ok: false, error: 'lock:' + e };
+  }
+  try {
+    var promo = getPromo();
+    if (!promo || !promo.autoBroadcastEnabled) return { ok: true, skipped: 'disabled' };
+
+    var targetTime = normalizeHhmm_(promo.autoBroadcastTime || '12:00');
+    if (!targetTime) return { ok: false, error: 'invalid_time' };
+
+    var now = wibNow_();
+    var nowMinutes = hhmmToMinutes_(now.time);
+    // Eksekusi saat jam >= jam target (tahan terhadap drift trigger 1 menit).
+    // Guard autoBroadcastLastDate menjamin tepat 1x per hari.
+    if (nowMinutes < targetTime.minutes) return { ok: true, skipped: 'not_time', now: now.time, target: targetTime.text };
+    if (String(promo.autoBroadcastLastDate || '') === now.date) return { ok: true, skipped: 'already_sent_today' };
+
+    var template = null;
+    if (promo.autoBroadcastTemplateId) {
+      template = getBroadcast(String(promo.autoBroadcastTemplateId));
+      if (!template) template = null; // fallback ke promo /start
+    }
+
+    var scope = (template && template.scope) || 'all';
+    var targets = getTargets(scope, template && template.targetChatId, template && template.targetThreadId);
+    var sent = 0;
+    var failed = 0;
+    var errors = [];
+
+    var promoPayload = template ? {
+      message: template.message || promo.message,
+      ctaUrl: template.ctaUrl || null,
+      instagramUrl: promo.instagramUrl || CFG.DEFAULT_INSTAGRAM_URL,
+      whatsapp: promo.whatsapp || CFG.DEFAULT_WHATSAPP,
+      enabled: true,
+      title: template.title
+    } : promo;
+
+    targets.forEach(function (target) {
+      try {
+        var targetCtx = makeContext({ id: Number(target.chatId), type: target.type || 'supergroup' }, null, target.threadId);
+        targetCtx.threadId = target.threadId;
+        var text = (promoPayload.enabled === false) ? 'Halo! 👋 Untuk konsultasi & pemesanan, silakan buka tautan di bawah.' : promoPayload.message;
+        var res = send(targetCtx, text, { reply_markup: publicPromoKeyboard(promoPayload) });
+        if (res && res.ok) sent++; else { failed++; if (errors.length < 5) errors.push(target.chatId + (target.threadId ? '#' + target.threadId : '') + ': ' + (res && (res.desc || res.error || 'gagal'))); }
+      } catch (err) {
+        failed++;
+        if (errors.length < 5) errors.push(target.chatId + ': ' + err);
+      }
+      Utilities.sleep(60);
+    });
+
+    if (template && template.id) bumpBroadcastSent(template.id, sent);
+
+    // Tandai sudah kirim hari ini (anti dobel) agar tidak spam walau sebagian gagal.
+    upsertPromo({ autoBroadcastLastDate: now.date });
+
+    Logger.log('autoBroadcastTick sent=' + sent + ' failed=' + failed + ' total=' + targets.length + ' date=' + now.date + ' time=' + now.time);
+    return { ok: true, sent: sent, failed: failed, total: targets.length, date: now.date, time: now.time, errors: errors };
+  } catch (err) {
+    Logger.log('autoBroadcastTick error: ' + err);
+    return { ok: false, error: String(err && err.message ? err.message : err) };
+  } finally {
+    try { lock.releaseLock(); } catch (e2) {}
+  }
+}
 function broadcastPromoNow(ctx, template, messageId) {
   var basePromo = getPromo();
   var promo = template ? {
