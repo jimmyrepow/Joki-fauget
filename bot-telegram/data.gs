@@ -256,6 +256,35 @@ function updateAdminChat(adminId, rawText) {
   return { ok: true, notice: "✅ Admin diperbarui: " + (username ? "@" + username : "") + (chatId ? " / " + chatId : "") };
 }
 
+function getKnownSubscribers() {
+  var res = sbSelect("BotSubscriber", "select=chatId,messageThreadId,isTopic,chatTitle,firstName,username,type,lastSeenAt&order=lastSeenAt.desc&limit=1000");
+  var rows = (res.ok && Array.isArray(res.data)) ? res.data : [];
+  var seen = {};
+  var out = [];
+  rows.forEach(function (r) {
+    if (!r || !r.chatId) return;
+    var chatId = String(r.chatId);
+    var threadId = (r.isTopic && r.messageThreadId) ? Number(r.messageThreadId) : null;
+    // skip invalid topic rows
+    if (r.isTopic && (!threadId || threadId <= 0)) return;
+    if (threadId && chatId.indexOf("-") !== 0) return;
+    var key = chatId + ":" + (threadId || 0);
+    if (seen[key]) return;
+    seen[key] = true;
+    out.push({
+      chatId: chatId,
+      threadId: threadId,
+      isTopic: !!r.isTopic,
+      type: r.type || (chatId.indexOf("-") === 0 ? "supergroup" : "private"),
+      chatTitle: r.chatTitle || null,
+      firstName: r.firstName || null,
+      username: r.username || null,
+      lastSeenAt: r.lastSeenAt || null
+    });
+  });
+  return out;
+}
+
 function getSubscribers(scope, targetChatId, targetThreadId) {
   var rows = getKnownSubscribers();
 

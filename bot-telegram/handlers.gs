@@ -201,7 +201,9 @@ function handleCallback(cq) {
   }
   tgAnswerCallback(cq.id, "");
 
-  if (data === "x:close") { tgDeleteMessage(ctx.chatId, messageId); return; }
+  if (data === "x:close" || data === "x:cancel") {
+    clearPendingAction(ctx.key);
+    if (data === "x:close") { tgDeleteMessage(ctx.chatId, messageId); return; }
     showScreen(ctx, messageId, "✅ Dibatalkan.", ik([[{ text: "🏠 Menu Utama", callback_data: "m:home" }]]));
     return;
   }

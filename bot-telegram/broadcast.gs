@@ -12,8 +12,8 @@ function broadcastEditorKeyboard(state) {
   ];
   if (state.scope === "chat" || state.scope === "topic") rows.push([{ text: "💬 Atur Chat/Group ID", callback_data: "b:field:targetChatId" }]);
   if (state.scope === "topic") rows.push([{ text: "🧵 Atur Topic ID", callback_data: "b:field:targetThreadId" }]);
-  rows.push([{ text: "✅ Simpan Template", callback_data: "b:save" }, { text: "📤 Simpan & Kirim", callback_data: "b:save_send" }]);
-  rows.push([{ text: "↩️ Daftar Siaran", callback_data: "b:home" }, { text: "❌ Batal", callback_data: "x:cancel" }]);
+  rows.push([{ text: "✅ Simpan Template", callback_data: "b:save" }, { text: "📢 Simpan & Kirim", callback_data: "b:save_send" }]);
+  rows.push([{ text: "⬅️ Daftar Siaran", callback_data: "b:home" }, { text: "❌ Batal", callback_data: "x:cancel" }]);
   return ik(rows);
 }
 
@@ -48,7 +48,7 @@ function handleBroadcastHome(ctx, messageId, notice) {
     ];
   });
   rows.push([{ text: "➕ Buat Template Baru", callback_data: "b:new" }]);
-  rows.push([{ text: "📤 Siarkan Promo /start", callback_data: "p:broadcast_confirm" }]);
+  rows.push([{ text: "📢 Siarkan Promo /start", callback_data: "p:broadcast_confirm" }]);
   rows.push([{ text: "🧵 Topik (" + topics.length + ")", callback_data: "top:home" }, { text: "🏠 Menu Utama", callback_data: "m:home" }]);
   showScreen(ctx, messageId, [
     notice || "",
@@ -75,7 +75,7 @@ function handleTopicsHome(ctx, messageId) {
   groups.slice(0, 6).forEach(function (g) {
     rows.push([{ text: "👥 " + String(g.chatTitle || g.chatId).slice(0, 28), callback_data: "bchat:" + g.chatId }]);
   });
-  rows.push([{ text: "↩️ Broadcast", callback_data: "b:home" }, { text: "🏠 Menu Utama", callback_data: "m:home" }]);
+  rows.push([{ text: "⬅️ Broadcast", callback_data: "b:home" }, { text: "🏠 Menu Utama", callback_data: "m:home" }]);
 
   var lines = ["🧵 Target Tersimpan", ""];
   lines.push("Chat privat (" + privates.length + "):");
@@ -87,7 +87,7 @@ function handleTopicsHome(ctx, messageId) {
   lines.push("Topik grup (" + topics.length + "):");
   lines.push(topics.length ? topics.slice(0, 12).map(function (s) { return "• " + (s.chatTitle || s.chatId) + " #" + s.messageThreadId + " (chat " + s.chatId + ")"; }).join("\n") : "• (belum ada — kirim /start di topik grup)");
   lines.push("");
-  lines.push("Catatan: Telegram tidak menyediakan daftar topik otomatis. Pastikan bot ada di grup & kirim /start di tiap topik.");
+  lines.push("Catatan: Telegram tidak memberi daftar topik otomatis. Pastikan bot ada di grup & kirim /start di tiap topik.");
 
   showScreen(ctx, messageId, lines.join("\n"), ik(rows));
 }
@@ -126,7 +126,7 @@ function broadcastPromoNow(ctx, template, messageId) {
   if (template && template.id) bumpBroadcastSent(template.id, sent);
 
   showScreen(ctx, messageId, [
-    "📤 Siaran \"" + ((promo && promo.title) || "Promosi /start") + "\" selesai:",
+    "📢 Siaran \"" + ((promo && promo.title) || "Promosi /start") + "\" selesai:",
     "• " + sent + " berhasil",
     "• " + failed + " gagal",
     "• " + targets.length + " target (" + (SCOPE_LABELS[scope] || scope) + ")",

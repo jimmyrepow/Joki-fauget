@@ -80,6 +80,26 @@ function getWebAppUrl_() {
   }
 }
 
+function setupCleanupLegacyTriggers() {
+  // Hapus trigger time-based lama (penyebab bot aktif sendiri / spam).
+  var triggers = ScriptApp.getProjectTriggers();
+  var removed = 0;
+  triggers.forEach(function (t) {
+    var fn = t.getHandlerFunction ? t.getHandlerFunction() : "";
+    var type = t.getEventType ? String(t.getEventType()) : "";
+    // keep onOpen only; remove clock-based or unknown handlers that may spam
+    if (fn && fn !== "onOpen") {
+      ScriptApp.deleteTrigger(t);
+      removed++;
+    } else if (type && type.indexOf("CLOCK") !== -1) {
+      ScriptApp.deleteTrigger(t);
+      removed++;
+    }
+  });
+  Logger.log("Removed triggers: " + removed);
+  return removed;
+}
+
 function setupInstallMenu() {
   // no-op placeholder (Apps Script custom menu not needed for webapp)
 }

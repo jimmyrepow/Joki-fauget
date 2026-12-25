@@ -77,9 +77,8 @@ function jsonOut(obj) {
 function replyAdmin() {
   return {
     keyboard: [
-      [{ text: "📋 Menu" }, { text: "📣 Promosi" }, { text: "📢 Siaran" }],
-      [{ text: "👤 Admin" }, { text: "📩 Lead" }, { text: "📝 Review" }],
-      [{ text: "⭐ Testimoni" }, { text: "🆔 Chat ID" }]
+      [{ text: "🏠 Menu" }, { text: "📣 Promosi" }, { text: "📢 Siaran" }],
+      [{ text: "👤 Admin" }, { text: "🧵 Topik" }, { text: "🆔 Chat ID" }]
     ],
     resize_keyboard: true
   };
@@ -123,7 +122,7 @@ function promoMenuKeyboard(promo) {
     [{ text: "✏️ Ubah Teks", callback_data: "act:promo_text" }, { text: "🔗 Atur Tombol CTA", callback_data: "act:promo_url" }],
     [{ text: "📱 Atur WhatsApp", callback_data: "act:promo_wa" }, { text: "📷 Atur Instagram", callback_data: "act:promo_ig" }],
     [{ text: promo.enabled ? "🔕 Nonaktifkan" : "🔔 Aktifkan", callback_data: promo.enabled ? "p:off" : "p:on" }],
-    [{ text: "📤 Siarkan Promo /start", callback_data: "p:broadcast_confirm" }],
+    [{ text: "📢 Siarkan Promo /start", callback_data: "p:broadcast_confirm" }],
     [{ text: "🏠 Menu Utama", callback_data: "m:home" }]
   ]);
 }
@@ -156,12 +155,11 @@ function handleUpdate(update) {
     return;
   }
 
-    if (update.my_chat_member) {
+  if (update.my_chat_member) {
     var member = update.my_chat_member;
     var mchat = member.chat;
     if (!mchat || !mchat.id) return;
     var status = member.new_chat_member && member.new_chat_member.status;
-    var oldStatus = member.old_chat_member && member.old_chat_member.status;
     var mctx = makeContext(mchat, member.from, null);
     if (["member","administrator","creator"].indexOf(status) !== -1) {
       try { registerSubscriber(mctx); } catch (e) { Logger.log("my_chat_member register: " + e); }
@@ -202,12 +200,14 @@ function handleUpdate(update) {
 
   if (isMenuCommand) {
     if (!admin) {
-      if (isPrivate || cmd === "/help") { handleStart(ctx); return; }
+      // Di grup/topik: diam kecuali command publik.
+      if (isPrivate) { handleStart(ctx); return; }
       return;
     }
-    if (text === "📋 Menu" || cmd === "/menu" || cmd === "/admin" || cmd === "/help") { handleMenu(ctx, null); return; }
-    if (text === "📣 Promosi" || text === "📢 Promosi" || cmd === "/promosi") { handlePromosi(ctx, "", null); return; }
-    if (text === "📢 Siaran" || text === "📣 Siaran" || cmd === "/siaran" || cmd === "/broadcast") { handleBroadcastHome(ctx, null, ""); return; }
+    // Commands eksplisit / tombol reply keyboard
+    if (text === "🏠 Menu" || cmd === "/menu" || cmd === "/admin" || cmd === "/help") { handleMenu(ctx, null); return; }
+    if (text === "📣 Promosi" || cmd === "/promosi") { handlePromosi(ctx, "", null); return; }
+    if (text === "📢 Siaran" || cmd === "/siaran" || cmd === "/broadcast") { handleBroadcastHome(ctx, null, ""); return; }
     if (text === "👤 Admin" || cmd === "/admins" || cmd.indexOf("/admins ") === 0) { handleAdminList(ctx, null, ""); return; }
     if (text === "🧵 Topik" || cmd === "/topik" || cmd === "/topics") { handleTopicsHome(ctx, null); return; }
     if (text === "📩 Lead" || cmd === "/leads" || cmd === "/lead") { handleLeads(ctx, ["5"]); return; }
@@ -215,12 +215,12 @@ function handleUpdate(update) {
     if (text === "⭐ Testimoni" || cmd === "/testimoni") { handleTestimonials(ctx, ["5"]); return; }
     if (cmd === "/batal" || cmd === "/cancel") { clearPendingAction(ctx.key); clearPendingReview(ctx.chatId); send(ctx, "✅ Dibatalkan.", { reply_markup: backKeyboard(false) }); return; }
 
+    // Pending action (input teks setelah klik tombol) diprioritaskan.
     var handled = handlePendingAction(ctx, text);
     if (handled) return;
-    // grup/topik: jangan balas pesan biasa agar tidak spam
-    if (!isPrivate) return;
-    // privat admin: jangan spam balasan untuk teks biasa (mis. klik reply keyboard)
-    if (isPlainText) return;
+
+    // PENTING: jangan balas pesan teks biasa (penyebab spam/loop).
+    return;
   }
 
   if (!admin) {
@@ -254,18 +254,32 @@ function handleUpdate(update) {
 // ---------- Handlers ----------
 function handleStart(ctx) {
   var promo = getPromo();
+  var isPrivate = ctx.chat && ctx.chat.type === "private";
+  // Jangan kirim menu admin otomatis saat /start (ini yang bikin terasa spam di group).
+  // Cukup kirim promo + reply keyboard publik. Admin buka panel via /menu.
   send(ctx, (promo.enabled === false ? "Halo! 👋 Untuk konsultasi & pemesanan, silakan buka tautan di bawah." : promo.message), {
     reply_markup: publicPromoKeyboard(promo)
   });
-  // set reply keyboard for private
-  if (!ctx.chat || ctx.chat.type === "private") {
+  if (isPrivate) {
     tgSendMessage(ctx.chatId, "Pilih tombol di bawah untuk mulai.", { reply_markup: replyPublic() });
   }
 }
 
 function handleMenu(ctx, messageId) {
+  var isPrivate = ctx.chat && ctx.chat.type === "private";
+  if (isPrivate) {
+    // Pasang reply keyboard admin sekali-sekali (tanpa spam).
+    try {
+      var cache = CacheService.getScriptCache();
+      var k = "rk:" + String(ctx.chatId);
+      if (!cache.get(k)) {
+        tgSendMessage(ctx.chatId, "✅ Mode admin aktif.", { reply_markup: replyAdmin() });
+        cache.put(k, "1", 21600); // 6 jam
+      }
+    } catch (e) {}
+  }
   showScreen(ctx, messageId,
-    "📋 Menu Admin Bot Joki Fauget\n\nPilih aksi di bawah. Balasan akan mengikuti chat/topik ini.",
+    "🏠 Menu Admin Bot Joki Fauget\n\nPilih aksi di bawah. Balasan akan mengikuti chat/topik ini.",
     menuKeyboard());
 }
 
@@ -276,7 +290,7 @@ function handleChatId(ctx, messageId) {
     "🆔 Chat ID: " + ctx.chatId,
     ctx.chat && ctx.chat.title ? "👥 Group: " + ctx.chat.title : "",
     topicLine,
-    ctx.from && ctx.from.username ? "🔖 Username: @" + ctx.from.username : "",
+    ctx.from && ctx.from.username ? "🔗 Username: @" + ctx.from.username : "",
     "",
     admin ? "✅ Akun ini terdaftar sebagai admin bot." : "Berikan Chat ID / Topic ID ini ke admin untuk pengaturan broadcast."
   ].filter(Boolean);
@@ -307,7 +321,7 @@ function handleAdminList(ctx, messageId, notice) {
   candidates.slice(0, 6).forEach(function (sub) {
     rows.push([{ text: "➕ @" + String(sub.username).slice(0, 24), callback_data: "addu:" + sub.username }]);
   });
-  rows.push([{ text: "➕ Tambah @username / ID", callback_data: "act:admin_add" }, { text: "➖ Hapus Manual", callback_data: "act:admin_remove" }]);
+  rows.push([{ text: "➕ Tambah @username / ID", callback_data: "act:admin_add" }, { text: "🗑 Hapus Manual", callback_data: "act:admin_remove" }]);
   rows.push([{ text: "🏠 Menu Utama", callback_data: "m:home" }]);
 
   showScreen(ctx, messageId, [
